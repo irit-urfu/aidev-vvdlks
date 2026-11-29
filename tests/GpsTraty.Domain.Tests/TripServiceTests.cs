@@ -11,11 +11,22 @@ public class TripServiceTests
     [InlineData(null)]
     [InlineData("")]
     [InlineData("   ")]
-    [InlineData("Название поездки, которое содержит больше ста символов и не должно быть принято системой как корректное название поездки по утвержденным правилам")] 
+    [InlineData("Название поездки, которое содержит больше ста символов и не должно быть принято системой как корректное название поездки по утвержденным правилам")]
     public void CreateTrip_InvalidTitle_Throws(string title)
     {
         Assert.ThrowsAny<ArgumentException>(() =>
             _service.CreateTrip("trip-1", title, "p-admin", "Анна"));
+    }
+
+    [Fact]
+    public void CreateTrip_TitleLength_Boundaries()
+    {
+        var title100 = new string('x', 100);
+        var trip = _service.CreateTrip("trip-1", title100, "p-admin", "Анна");
+        Assert.Equal(title100, trip.Title);
+
+        Assert.Throws<ArgumentException>(() =>
+            _service.CreateTrip("trip-2", new string('x', 101), "p-admin", "Анна"));
     }
 
     [Fact]
@@ -41,6 +52,23 @@ public class TripServiceTests
 
         Assert.Equal(ParticipantKind.Registered, trip.Participants.First(p => p.Id == "p-registered").Kind);
         Assert.Equal(ParticipantKind.Virtual, trip.Participants.First(p => p.Id == "p-virtual").Kind);
+    }
+
+    [Fact]
+    public void AddParticipant_VirtualParticipant_DropsProfile()
+    {
+        var trip = _service.CreateTrip("trip-1", "Сочи 2026", "p-admin", "Анна");
+        var virtualParticipant = new Participant(
+            "p-virtual",
+            "Дарья",
+            ParticipantKind.Virtual,
+            new ParticipantProfile("p-virtual", SettlementMode.Sbp, "+79991112233", "Т-Банк", true));
+
+        trip = _service.AddParticipant(trip, virtualParticipant);
+
+        var saved = trip.Participants.Single(p => p.Id == "p-virtual");
+        Assert.Equal(ParticipantKind.Virtual, saved.Kind);
+        Assert.Null(saved.Profile);
     }
 
     [Fact]

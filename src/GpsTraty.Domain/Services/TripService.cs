@@ -58,7 +58,15 @@ public sealed class TripService
             throw new ArgumentException(
                 "Список участников пуст или содержит повторяющиеся идентификаторы.");
 
-        var participants = trip.Participants.Append(participant).ToArray();
+        var normalizedParticipant = participant.Kind == ParticipantKind.Virtual
+            ? new Participant(
+                participant.Id,
+                participant.DisplayName,
+                ParticipantKind.Virtual,
+                null)
+            : participant;
+
+        var participants = trip.Participants.Append(normalizedParticipant).ToArray();
         return new Trip(
             trip.Id,
             trip.Title,
