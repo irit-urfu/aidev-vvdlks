@@ -18,7 +18,7 @@ public sealed record Trip
         Id = id;
         Title = title;
         AdministratorParticipantId = administratorParticipantId;
-        Participants = participants;
-        Expenses = expenses;
+        Participants = Array.AsReadOnly(participants.ToArray());
+        Expenses = Array.AsReadOnly(expenses.ToArray());
     }
 }
