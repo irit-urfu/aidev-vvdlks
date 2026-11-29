@@ -4,3 +4,7 @@ __pycache__/
 .venv/
 .idea
 .git
+# .NET
+bin/
+obj/
+TestResults/

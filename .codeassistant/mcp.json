@@ -9,7 +9,9 @@
 				"-y",
 				"figma-console-mcp@1.46.0"
 			],
-			"timeout": 300
+			"timeout": 300,
+			"disabled": true,
+			"alwaysAllow": []
 		}
 	}
 }
