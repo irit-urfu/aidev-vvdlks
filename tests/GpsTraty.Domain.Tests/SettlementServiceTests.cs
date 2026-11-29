@@ -200,15 +200,12 @@ public class SettlementServiceTests
         Assert.Equal(80.00m, summaryDebtor.Usd.ViewerNetBalance);
 
         // Find transfer p2 -> p1 in RUB
-        foreach (var t in summaryDebtor.Rub.Transfers)
-        {
-            if (t.DebtorParticipantId == "p2" && t.CreditorParticipantId == "p1")
-            {
-                Assert.Equal(SettlementMode.Sbp, t.SettlementMode);
-                Assert.Equal("+79991112233", t.RecipientPhoneE164);
-                Assert.Equal("Т-Банк", t.RecipientBankName);
-            }
-        }
+        var directTransfer = Assert.Single(
+            summaryDebtor.Rub.Transfers,
+            t => t.DebtorParticipantId == "p2" && t.CreditorParticipantId == "p1");
+        Assert.Equal(SettlementMode.Sbp, directTransfer.SettlementMode);
+        Assert.Equal("+79991112233", directTransfer.RecipientPhoneE164);
+        Assert.Equal("Т-Банк", directTransfer.RecipientBankName);
 
         // Act — non-debtor viewer (p5)
         var summaryObserver = _service.Calculate(participants, expenses, "p5");
@@ -374,21 +371,18 @@ public class SettlementServiceTests
     #region TC-06. Ошибочные случаи: нарушение входных инвариантов контракта
 
     [Fact]
-#pragma warning disable CS8625
-    // Nullable reference type implicitly converted to null for test parameters
-    public void TC_06a_NullParticipantsOrExpensesOrViewerId()
+    public void TC_06a_NullArguments()
     {
-        // participants = null
+#pragma warning disable CS8625
         Assert.ThrowsAny<ArgumentNullException>(() =>
-            _service.Calculate(null!, new List<Expense>(), "p1"));
+            _service.Calculate(null, new List<Expense>(), "p1"));
 
-        // expenses = null
         Assert.ThrowsAny<ArgumentNullException>(() =>
-            _service.Calculate(new List<Participant>(), null!, "p1"));
+            _service.Calculate(new List<Participant>(), null, "p1"));
 
-        // viewerParticipantId = null
         Assert.ThrowsAny<ArgumentNullException>(() =>
-            _service.Calculate(new List<Participant>(), new List<Expense>(), null!));
+            _service.Calculate(new List<Participant>(), new List<Expense>(), null));
+#pragma warning restore CS8625
     }
 
     [Fact]
@@ -540,42 +534,57 @@ public class SettlementServiceTests
         var participants = new List<Participant>();
         for (int i = 1; i <= 15; i++)
         {
+            // +7XXXXXXXXXX = 12 символов: +, 7, 10 цифр
             participants.Add(new(
                 $"p{i}",
                 $"Участник{i}",
                 ParticipantKind.Registered,
-                new ParticipantProfile($"p{i}", SettlementMode.Sbp, $"+7999{i:D9}", "Банк", true)));
+                new ParticipantProfile($"p{i}", SettlementMode.Sbp, $"+7999{i:D7}", "Банк", true)));
         }
 
         // 200 expenses: 100 RUB + 100 USD
         var expenses = new List<Expense>();
-        var shareTemplates = new List<ExpenseShare>
+
+        // Шаблоны долей для RUB: сумма строго равна 100.00m
+        var rubShareTemplates = new List<ExpenseShare>
         {
             new("p2", 10.00m),
             new("p3", 20.00m),
             new("p4", 30.00m),
-            new("p5", 40.00m)
+            new("p5", 40.00m) // 100 - 10 - 20 - 30 = 40
+        };
+
+        // Шаблоны долей для USD: сумма строго равна 50.00m
+        var usdShareTemplates = new List<ExpenseShare>
+        {
+            new("p2", 10.00m),
+            new("p3", 20.00m),
+            new("p4", 20.00m) // 50 - 10 - 20 = 20
         };
 
         for (int i = 1; i <= 100; i++)
         {
+            // БП-2: сумма долей строго равна Amount расхода
+            var rubShares = new List<ExpenseShare>(rubShareTemplates);
             expenses.Add(new(
                 $"erub{i}",
                 "p1",
                 $"Расход RUB {i}",
                 100.00m,
                 Currency.RUB,
-                new List<ExpenseShare>(shareTemplates)));
+                rubShares));
         }
         for (int i = 1; i <= 100; i++)
         {
+            // БП-2: сумма долей строго равна Amount расхода
+            var usdShares = new List<ExpenseShare>(usdShareTemplates);
             expenses.Add(new(
                 $"eusd{i}",
                 "p2",
                 $"Расход USD {i}",
                 50.00m,
                 Currency.USD,
-                new List<ExpenseShare>(shareTemplates)));
+                usdShares));
         }
 
         // Act
