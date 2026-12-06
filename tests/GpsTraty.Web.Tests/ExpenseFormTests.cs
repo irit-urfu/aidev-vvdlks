@@ -103,4 +103,16 @@ public sealed class ExpenseFormTests : BunitContext
             new[] { new ExpenseShare("p1", 6m), new ExpenseShare("p2", 4m) },
             expense.Shares);
     }
+
+    [Fact]
+    public void ManualSplit_ShowsUnallocatedAmountAndDisablesSave()
+    {
+        var cut = Render<ExpenseForm>();
+        cut.Find("#expense-amount").Change("5000");
+        cut.Find("#split-manual").Change(true);
+        cut.Find("#share-p1").Change("4800");
+
+        Assert.Contains("Не распределено: 200.00 ₽", cut.Markup);
+        Assert.True(cut.Find("#save-expense").HasAttribute("disabled"));
+    }
 }
