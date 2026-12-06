@@ -32,7 +32,8 @@
             <div class="form-row">
                 <div>
                     <label for="expense-amount">Сумма</label>
-                    <input id="expense-amount" type="number" min="0.01" step="0.01" @bind="_amount" />
+                    <input id="expense-amount" type="number" min="0.01" step="0.01"
+                           @bind="_amount" @bind:event="oninput" />
                 </div>
                 <div>
                     <label for="expense-currency">Валюта</label>
@@ -87,7 +88,7 @@
                             <label class="share-input" for="share-@participant.Id">
                                 <span class="visually-hidden">Доля для @participant.DisplayName</span>
                                 <input id="share-@participant.Id" type="number" min="0" step="0.01"
-                                       @bind="_manualAmounts[participant.Id]" />
+                                       @bind="_manualAmounts[participant.Id]" @bind:event="oninput" />
                             </label>
                         }
                     </div>

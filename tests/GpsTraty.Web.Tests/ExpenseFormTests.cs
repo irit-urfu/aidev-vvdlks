@@ -33,7 +33,7 @@ public sealed class ExpenseFormTests : BunitContext
     {
         var cut = Render<ExpenseForm>();
         cut.Find("#expense-title").Change("Такси");
-        cut.Find("#expense-amount").Change("10.01");
+        cut.Find("#expense-amount").Input("10.01");
         cut.Find("#expense-currency").Change("USD");
 
         cut.Find("#save-expense").Click();
@@ -51,7 +51,7 @@ public sealed class ExpenseFormTests : BunitContext
     {
         var cut = Render<ExpenseForm>();
         cut.Find("#expense-title").Change("Ужин");
-        cut.Find("#expense-amount").Change("20");
+        cut.Find("#expense-amount").Input("20");
         cut.Find("#inline-name").Change("Егор");
 
         cut.Find("#add-inline-participant").Click();
@@ -73,7 +73,7 @@ public sealed class ExpenseFormTests : BunitContext
     {
         var cut = Render<ExpenseForm>();
         cut.Find("#expense-title").Change("Кафе");
-        cut.Find("#expense-amount").Change("12.50");
+        cut.Find("#expense-amount").Input("12.50");
         cut.Find("#inline-name").Change(" ");
 
         cut.Find("#add-inline-participant").Click();
@@ -89,12 +89,12 @@ public sealed class ExpenseFormTests : BunitContext
     {
         var cut = Render<ExpenseForm>();
         cut.Find("#expense-title").Change("Обед");
-        cut.Find("#expense-amount").Change("10");
+        cut.Find("#expense-amount").Input("10");
         cut.Find("#split-manual").Change(true);
         cut.Find("[data-participant-id='p3']").Change(false);
         cut.Find("[data-participant-id='p4']").Change(false);
-        cut.Find("#share-p1").Change("6");
-        cut.Find("#share-p2").Change("4");
+        cut.Find("#share-p1").Input("6");
+        cut.Find("#share-p2").Input("4");
 
         cut.Find("#save-expense").Click();
 
@@ -108,9 +108,9 @@ public sealed class ExpenseFormTests : BunitContext
     public void ManualSplit_ShowsUnallocatedAmountAndDisablesSave()
     {
         var cut = Render<ExpenseForm>();
-        cut.Find("#expense-amount").Change("5000");
+        cut.Find("#expense-amount").Input("5000");
         cut.Find("#split-manual").Change(true);
-        cut.Find("#share-p1").Change("4800");
+        cut.Find("#share-p1").Input("4800");
 
         Assert.Contains("Не распределено: 200.00 ₽", cut.Markup);
         Assert.True(cut.Find("#save-expense").HasAttribute("disabled"));
