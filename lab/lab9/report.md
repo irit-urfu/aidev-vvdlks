@@ -62,8 +62,12 @@
 - Красный результат: 6 тестов упало, 0 прошло. Ожидаемые фрагменты: `Assert.Single() Failure: The collection was empty`; `Assert.Throws() Failure: No exception was thrown`. Компиляция и сбор тестов прошли.
 - Первый запуск stub падал с `NotImplementedException`, что не проверяло требуемый результат. До Red-коммита stub изменён на безопасное возвращение исходного Trip; повторный прогон падал на пустом результате и отсутствующих ошибках, а не на сборке или заглушке.
 - После замечаний независимой проверки плана до реализации добавлены проверки null-аргументов, inline-участника и деления `0.01`; тесты повторно запускались на том же stub: 11 упало, 0 прошло. Дополнительный Red-коммит: `8384f36` (`test(expenses): cover inline and minor-unit edges`). Изменение тестов после первого Red-коммита объяснено новыми обязательными случаями из review; реализация ещё не начиналась.
-- Green-коммит: ожидает выполнения.
-- Release-сборка и тесты: ожидают выполнения.
+- Дополнительный Red-коммит: `003b82e` (`test(expenses): reject invalid inline identities`), в том числе пустые поля и совпадение ID с существующим участником; результат — 14 упало, 0 прошло на минимальном stub.
+- В тест снапшота после Red добавлено явное утверждение сохранения USD: review требовал проверить валюту, а исходный тест передавал USD, но не проверял значение. Это уточнение записано в Green-коммите.
+- Green-коммит: `76012d6` (`feat(expenses): implement equal and manual splits`).
+- Целевой прогон: `dotnet test tests\GpsTraty.Domain.Tests\GpsTraty.Domain.Tests.csproj --configuration Release --no-restore --filter FullyQualifiedName~ExpenseServiceTests` — 14/14 прошли.
+- Полный прогон: `dotnet test GpsTraty.sln --configuration Release --no-restore` — 46/46 прошли, 0 упало, 0 пропущено.
+- T-004 переведена в статус `на проверке`; статус `готов` не выставлялся.
 
 ### Red/Green T-005
 
