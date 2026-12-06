@@ -1,0 +1,140 @@
+using GpsTraty.Domain.Models;
+using GpsTraty.Domain.Services;
+
+namespace GpsTraty.Domain.Tests;
+
+public class ExpenseServiceTests
+{
+    private readonly ExpenseService _service = new();
+    private readonly TripService _tripService = new();
+
+    [Fact]
+    public void SaveEqualSplit_AddsExpenseAndInlineVirtualParticipant()
+    {
+        var trip = CreateTripWithParticipants();
+        var inlineParticipant = new Participant("p-virtual", "Дарья", ParticipantKind.Virtual, null);
+
+        var updatedTrip = _service.SaveEqualSplit(
+            trip,
+            "e-1",
+            "p-admin",
+            "Такси",
+            10.01m,
+            Currency.RUB,
+            new[] { "p-admin", "p-2", "p-virtual" },
+            inlineParticipant);
+
+        var expense = Assert.Single(updatedTrip.Expenses);
+        Assert.Equal("e-1", expense.Id);
+        Assert.Equal("Такси", expense.Title);
+        Assert.Equal(10.01m, expense.Amount);
+        Assert.Equal(Currency.RUB, expense.Currency);
+        Assert.Equal(10.01m, expense.Shares.Sum(share => share.ShareAmount));
+        Assert.Equal(
+            new[] { "p-admin", "p-2", "p-virtual" },
+            expense.Shares.Select(share => share.ParticipantId));
+        Assert.Contains(updatedTrip.Participants, participant =>
+            participant.Id == "p-virtual" && participant.Kind == ParticipantKind.Virtual);
+        Assert.DoesNotContain(trip.Participants, participant => participant.Id == "p-virtual");
+    }
+
+    [Fact]
+    public void SaveManualSplit_RejectsSharesThatDoNotEqualExpenseAmount()
+    {
+        var trip = CreateTripWithParticipants();
+
+        Assert.Throws<ArgumentException>(() => _service.SaveManualSplit(
+            trip,
+            "e-1",
+            "p-admin",
+            "Обед",
+            10m,
+            Currency.USD,
+            new[] { new ExpenseShare("p-admin", 4m), new ExpenseShare("p-2", 5m) }));
+
+        Assert.Empty(trip.Expenses);
+    }
+
+    [Fact]
+    public void SaveManualSplit_RejectsRepeatedParticipantShares()
+    {
+        var trip = CreateTripWithParticipants();
+
+        Assert.Throws<ArgumentException>(() => _service.SaveManualSplit(
+            trip,
+            "e-1",
+            "p-admin",
+            "Обед",
+            10m,
+            Currency.RUB,
+            new[] { new ExpenseShare("p-admin", 5m), new ExpenseShare("p-admin", 5m) }));
+
+        Assert.Empty(trip.Expenses);
+    }
+
+    [Fact]
+    public void SaveEqualSplit_RejectsUnknownParticipantWithoutChangingTrip()
+    {
+        var trip = CreateTripWithParticipants();
+
+        Assert.Throws<ArgumentException>(() => _service.SaveEqualSplit(
+            trip,
+            "e-1",
+            "p-admin",
+            "Такси",
+            10m,
+            Currency.RUB,
+            new[] { "p-admin", "unknown" }));
+
+        Assert.Empty(trip.Expenses);
+        Assert.Equal(2, trip.Participants.Count);
+    }
+
+    [Fact]
+    public void SaveManualSplit_StoresDefensiveReadOnlyShareSnapshot()
+    {
+        var trip = CreateTripWithParticipants();
+        var shares = new[]
+        {
+            new ExpenseShare("p-admin", 6m),
+            new ExpenseShare("p-2", 4m)
+        };
+
+        var updatedTrip = _service.SaveManualSplit(
+            trip,
+            "e-1",
+            "p-admin",
+            "Обед",
+            10m,
+            Currency.USD,
+            shares);
+
+        shares[0] = new ExpenseShare("p-admin", 1m);
+        var storedShares = Assert.Single(updatedTrip.Expenses).Shares;
+        Assert.Equal(6m, storedShares[0].ShareAmount);
+        Assert.True(Assert.IsAssignableFrom<IList<ExpenseShare>>(storedShares).IsReadOnly);
+    }
+
+    [Fact]
+    public void SaveEqualSplit_RejectsAmountBelowOneMinorUnit()
+    {
+        var trip = CreateTripWithParticipants();
+
+        Assert.Throws<ArgumentException>(() => _service.SaveEqualSplit(
+            trip,
+            "e-1",
+            "p-admin",
+            "Такси",
+            0.001m,
+            Currency.RUB,
+            new[] { "p-admin" }));
+    }
+
+    private Trip CreateTripWithParticipants()
+    {
+        var trip = _tripService.CreateTrip("trip-1", "Сочи 2026", "p-admin", "Анна");
+        return _tripService.AddParticipant(
+            trip,
+            new Participant("p-2", "Борис", ParticipantKind.Registered, null));
+    }
+}
