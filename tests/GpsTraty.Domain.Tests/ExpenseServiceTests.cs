@@ -130,6 +130,93 @@ public class ExpenseServiceTests
             new[] { "p-admin" }));
     }
 
+    [Fact]
+    public void SaveEqualSplit_OneMinorUnitAcrossThreeParticipantsPreservesTotal()
+    {
+        var trip = CreateTripWithParticipants();
+
+        var updatedTrip = _service.SaveEqualSplit(
+            trip,
+            "e-1",
+            "p-admin",
+            "Такси",
+            0.01m,
+            Currency.RUB,
+            new[] { "p-admin", "p-2", "p-virtual" },
+            new Participant("p-virtual", "Дарья", ParticipantKind.Virtual, null));
+
+        var shares = Assert.Single(updatedTrip.Expenses).Shares;
+        Assert.Equal(3, shares.Count);
+        Assert.Equal(0.01m, shares.Sum(share => share.ShareAmount));
+        Assert.All(shares, share => Assert.True(share.ShareAmount >= 0m));
+    }
+
+    [Fact]
+    public void SaveEqualSplit_RejectsRegisteredInlineParticipant()
+    {
+        var trip = CreateTripWithParticipants();
+
+        Assert.Throws<ArgumentException>(() => _service.SaveEqualSplit(
+            trip,
+            "e-1",
+            "p-admin",
+            "Такси",
+            10m,
+            Currency.RUB,
+            new[] { "p-admin", "p-2", "p-new" },
+            new Participant("p-new", "Дарья", ParticipantKind.Registered, null)));
+
+        Assert.Empty(trip.Expenses);
+        Assert.Equal(2, trip.Participants.Count);
+    }
+
+    [Fact]
+    public void SaveManualSplit_RejectsInlineParticipantNotIncludedInShares()
+    {
+        var trip = CreateTripWithParticipants();
+
+        Assert.Throws<ArgumentException>(() => _service.SaveManualSplit(
+            trip,
+            "e-1",
+            "p-admin",
+            "Обед",
+            10m,
+            Currency.RUB,
+            new[] { new ExpenseShare("p-admin", 10m) },
+            new Participant("p-virtual", "Дарья", ParticipantKind.Virtual, null)));
+
+        Assert.Empty(trip.Expenses);
+        Assert.Equal(2, trip.Participants.Count);
+    }
+
+    [Fact]
+    public void SaveEqualSplit_NullTripThrowsArgumentNullException()
+    {
+        Assert.Throws<ArgumentNullException>(() => _service.SaveEqualSplit(
+            null!,
+            "e-1",
+            "p-admin",
+            "Такси",
+            10m,
+            Currency.RUB,
+            new[] { "p-admin" }));
+    }
+
+    [Fact]
+    public void SaveManualSplit_NullSharesThrowsArgumentNullException()
+    {
+        var trip = CreateTripWithParticipants();
+
+        Assert.Throws<ArgumentNullException>(() => _service.SaveManualSplit(
+            trip,
+            "e-1",
+            "p-admin",
+            "Обед",
+            10m,
+            Currency.RUB,
+            null!));
+    }
+
     private Trip CreateTripWithParticipants()
     {
         var trip = _tripService.CreateTrip("trip-1", "Сочи 2026", "p-admin", "Анна");
