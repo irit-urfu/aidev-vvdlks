@@ -111,6 +111,7 @@ public class ExpenseServiceTests
 
         shares[0] = new ExpenseShare("p-admin", 1m);
         var storedShares = Assert.Single(updatedTrip.Expenses).Shares;
+        Assert.Equal(Currency.USD, Assert.Single(updatedTrip.Expenses).Currency);
         Assert.Equal(6m, storedShares[0].ShareAmount);
         Assert.True(Assert.IsAssignableFrom<IList<ExpenseShare>>(storedShares).IsReadOnly);
     }
