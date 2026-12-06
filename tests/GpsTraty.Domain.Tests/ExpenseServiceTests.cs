@@ -170,6 +170,43 @@ public class ExpenseServiceTests
         Assert.Equal(2, trip.Participants.Count);
     }
 
+    [Theory]
+    [InlineData(" ", "Дарья", " ")]
+    [InlineData("p-new", " ", "p-new")]
+    public void SaveEqualSplit_RejectsBlankInlineParticipantFields(
+        string participantId,
+        string displayName,
+        string splitParticipantId)
+    {
+        var trip = CreateTripWithParticipants();
+
+        Assert.Throws<ArgumentException>(() => _service.SaveEqualSplit(
+            trip,
+            "e-1",
+            "p-admin",
+            "Такси",
+            10m,
+            Currency.RUB,
+            new[] { "p-admin", "p-2", splitParticipantId },
+            new Participant(participantId, displayName, ParticipantKind.Virtual, null)));
+    }
+
+    [Fact]
+    public void SaveEqualSplit_RejectsInlineParticipantWithExistingId()
+    {
+        var trip = CreateTripWithParticipants();
+
+        Assert.Throws<ArgumentException>(() => _service.SaveEqualSplit(
+            trip,
+            "e-1",
+            "p-admin",
+            "Такси",
+            10m,
+            Currency.RUB,
+            new[] { "p-admin", "p-2" },
+            new Participant("p-2", "Новый участник", ParticipantKind.Virtual, null)));
+    }
+
     [Fact]
     public void SaveManualSplit_RejectsInlineParticipantNotIncludedInShares()
     {
