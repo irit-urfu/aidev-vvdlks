@@ -1,10 +1,14 @@
 using GpsTraty.Web.Components;
+using GpsTraty.Domain.Services;
+using GpsTraty.Web.State;
 
 var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
 builder.Services.AddRazorComponents()
     .AddInteractiveServerComponents();
+builder.Services.AddScoped<ExpenseService>();
+builder.Services.AddScoped<TripWorkspaceState>();
 
 var app = builder.Build();
 
