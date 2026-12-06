@@ -133,6 +133,15 @@ label {
     font-weight: 400;
 }
 
+.split-difference {
+    margin: 0;
+    padding: 0.75rem;
+    border-radius: 0.45rem;
+    background: #f0f5f4;
+    color: #26443f;
+    font-weight: 700;
+}
+
 .share-input {
     width: min(8rem, 40%);
 }

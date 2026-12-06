@@ -1,6 +1,7 @@
 @page "/"
 @page "/expenses/new"
 @rendermode InteractiveServer
+@using System.Globalization
 @inject TripWorkspaceState Workspace
 @inject ExpenseService ExpenseService
 
@@ -92,6 +93,12 @@
                     </div>
                 }
             </fieldset>
+            @if (_splitMode == SplitMode.Manual && _amount is not null)
+            {
+                <p class="split-difference" aria-live="polite">
+                    Не распределено: @RemainingAmount.ToString("0.00", CultureInfo.InvariantCulture) @CurrencySymbol
+                </p>
+            }
         </section>
 
         <section class="form-section" aria-labelledby="inline-heading">
@@ -113,7 +120,9 @@
             }
         </section>
 
-        <button id="save-expense" type="submit" class="button button-primary">Сохранить расход</button>
+        <button id="save-expense" type="submit" class="button button-primary" disabled="@IsSaveDisabled">
+            Сохранить расход
+        </button>
     </form>
 
     @if (Workspace.Trip.Expenses.Count > 0)
@@ -154,6 +163,28 @@
         _inlineParticipant is null
             ? Workspace.Trip.Participants
             : Workspace.Trip.Participants.Append(_inlineParticipant);
+
+    private decimal SelectedManualAmount => Participants
+        .Where(participant => _selectedParticipantIds.Contains(participant.Id))
+        .Sum(participant => _manualAmounts.TryGetValue(participant.Id, out var amount) ? amount : 0m);
+
+    private decimal RemainingAmount => (_amount ?? 0m) - SelectedManualAmount;
+
+    private string CurrencySymbol => _currency == Currency.RUB ? "₽" : "$";
+
+    private bool IsSaveDisabled =>
+        _splitMode == SplitMode.Manual &&
+        (_amount is null or <= 0m ||
+         decimal.Round(_amount.Value, 2) != _amount.Value ||
+         _selectedParticipantIds.Count == 0 ||
+         RemainingAmount != 0m ||
+         Participants
+             .Where(participant => _selectedParticipantIds.Contains(participant.Id))
+             .Any(participant =>
+             {
+                 var amount = _manualAmounts[participant.Id];
+                 return amount < 0m || decimal.Round(amount, 2) != amount;
+             }));
 
     protected override void OnInitialized()
     {

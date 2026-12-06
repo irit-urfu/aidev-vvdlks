@@ -50,10 +50,16 @@ public sealed class ExpenseService
             2,
             MidpointRounding.ToZero);
         var remainingMinorUnits = (int)((amount - shareAmount * ids.Length) * 100m);
+        var remainderRecipientIndex = Array.FindIndex(
+            ids,
+            participantId => participantId == payerParticipantId);
+        if (remainderRecipientIndex < 0)
+            remainderRecipientIndex = 0;
+
         var shares = ids.Select((participantId, index) =>
             new ExpenseShare(
                 participantId,
-                shareAmount + (index < remainingMinorUnits ? 0.01m : 0m)))
+                shareAmount + (index == remainderRecipientIndex ? remainingMinorUnits * 0.01m : 0m)))
             .ToArray();
 
         return AddExpense(trip, expenseId, payerParticipantId, title, amount, currency, shares, inlineParticipant);
