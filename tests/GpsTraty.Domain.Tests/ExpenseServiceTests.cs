@@ -39,6 +39,50 @@ public class ExpenseServiceTests
     }
 
     [Fact]
+    public void SaveEqualSplit_AssignsRemainderToPayerWhenPayerIsIncluded()
+    {
+        var trip = CreateTripWithParticipants();
+        trip = _tripService.AddParticipant(
+            trip,
+            new Participant("p-3", "Виктор", ParticipantKind.Registered, null));
+
+        var updatedTrip = _service.SaveEqualSplit(
+            trip,
+            "e-1",
+            "p-2",
+            "Такси",
+            10.01m,
+            Currency.RUB,
+            new[] { "p-admin", "p-2" });
+
+        var shares = Assert.Single(updatedTrip.Expenses).Shares;
+        Assert.Equal(5.00m, shares.Single(share => share.ParticipantId == "p-admin").ShareAmount);
+        Assert.Equal(5.01m, shares.Single(share => share.ParticipantId == "p-2").ShareAmount);
+    }
+
+    [Fact]
+    public void SaveEqualSplit_AssignsRemainderToFirstSelectedWhenPayerIsExcluded()
+    {
+        var trip = CreateTripWithParticipants();
+        trip = _tripService.AddParticipant(
+            trip,
+            new Participant("p-3", "Виктор", ParticipantKind.Registered, null));
+
+        var updatedTrip = _service.SaveEqualSplit(
+            trip,
+            "e-1",
+            "p-admin",
+            "Такси",
+            10.01m,
+            Currency.RUB,
+            new[] { "p-2", "p-3" });
+
+        var shares = Assert.Single(updatedTrip.Expenses).Shares;
+        Assert.Equal(5.01m, shares.Single(share => share.ParticipantId == "p-2").ShareAmount);
+        Assert.Equal(5.00m, shares.Single(share => share.ParticipantId == "p-3").ShareAmount);
+    }
+
+    [Fact]
     public void SaveManualSplit_RejectsSharesThatDoNotEqualExpenseAmount()
     {
         var trip = CreateTripWithParticipants();
