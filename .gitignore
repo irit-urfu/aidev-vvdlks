@@ -4,3 +4,9 @@ __pycache__/
 .venv/
 .idea
 .git
+
+# .NET build and test output
+[Bb]in/
+[Oo]bj/
+.vs/
+TestResults/
