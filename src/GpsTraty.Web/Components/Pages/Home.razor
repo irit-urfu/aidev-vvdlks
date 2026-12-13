@@ -1,6 +1,280 @@
 ﻿@page "/home"
+@using System.Collections.Generic
+@using System.Linq
 
 <PageTitle>Поездка</PageTitle>
 
-<h1>Рабочее пространство поездки</h1>
-<a href="/">Добавить расход</a>
+<div class="home-page">
+    @if (Trip is null)
+    {
+        <p>Загрузка поездки...</p>
+    }
+    else
+    {
+        <div class="header">
+            <span class="header-pin">📍</span>
+            <h2>@Trip.Title</h2>
+        </div>
+
+        <div class="viewer-selector">
+            <label for="viewer-select">От имени:</label>
+            <select id="viewer-select" @bind="ViewerParticipantId" @bind:event="onchange">
+                @foreach (var p in Trip.Participants)
+                {
+                    <option value="@p.Id" selected="@(p.Id == ViewerParticipantId)">@p.DisplayName</option>
+                }
+            </select>
+        </div>
+
+        @if (string.IsNullOrEmpty(ViewerParticipantId) || !Trip.Participants.Any(p => p.Id == ViewerParticipantId))
+        {
+            ViewerParticipantId = Trip.Participants.FirstOrDefault()?.Id ?? string.Empty;
+        }
+
+        <div class="expense-feed">
+            @if (!Trip.Expenses.Any())
+            {
+                <div class="empty-state">
+                    <p>В этой поездке пока нет расходов</p>
+                    <a href="/expense-form" class="btn-add">+ Добавить расход</a>
+                </div>
+            }
+            else
+            {
+                var grouped = Trip.Expenses.GroupBy(e => e.Currency).Select(g => new { Currency = g.Key, Expenses = g.ToList() }).ToList();
+                <div class="currency-sections">
+                    @foreach (var group in grouped)
+                    {
+                        var symbol = GetCurrencySymbol(group.Currency);
+                        <div class="currency-section">
+                            <div class="currency-header">
+                                <span class="currency-badge">@symbol</span>
+                                <span class="currency-total">Итого: @FormatAmount(group.Expenses.Sum(e => e.Amount)) @symbol</span>
+                            </div>
+                            <ul class="expense-list">
+                                @foreach (var expense in group.Expenses)
+                                {
+                                    <li class="expense-card" data-expense-id="@expense.Id">
+                                        <div class="expense-date">@expense.Date.ToString("dd.MM.yyyy")</div>
+                                        <div class="expense-main">
+                                            <div class="expense-title">@expense.Title</div>
+                                            <div class="expense-payer">⑂ @GetParticipantName(expense.PayerParticipantId)</div>
+                                        </div>
+                                        <div class="expense-amounts">
+                                            <div class="expense-total-amount">@FormatAmount(expense.Amount) @symbol</div>
+                                            <div class="expense-share">Ваша доля: @GetShareAmount(expense, ViewerParticipantId) @symbol</div>
+                                        </div>
+                                    </li>
+                                }
+                            </ul>
+                        </div>
+                    }
+                </div>
+            }
+        </div>
+    }
+</div>
+
+@code {
+    private string ViewerParticipantId = string.Empty;
+
+    [Inject] public TripWorkspaceState TripWorkspace { get; set; } = default!;
+    [Inject] public ExpenseService ExpenseService { get; set; } = default!;
+
+    private Trip? Trip => TripWorkspace.Trip;
+
+    private string GetCurrencySymbol(Currency currency)
+    {
+        return currency == Currency.USD ? "$" : "₽";
+    }
+
+    private string GetParticipantName(string participantId)
+    {
+        if (Trip?.Participants == null) return participantId;
+        return Trip.Participants.FirstOrDefault(p => p.Id == participantId)?.DisplayName ?? participantId;
+    }
+
+    private decimal GetShareAmount(Expense expense, string viewerId)
+    {
+        if (string.IsNullOrEmpty(viewerId)) return 0m;
+        var share = expense.Shares.FirstOrDefault(s => s.ParticipantId == viewerId);
+        return share?.ShareAmount ?? 0m;
+    }
+
+    private string FormatAmount(decimal amount)
+    {
+        return amount.ToString("N2");
+    }
+}
+
+<style>
+    .home-page {
+        max-width: 390px;
+        margin: 0 auto;
+        padding: 16px;
+        font-family: 'Inter', 'SF Pro Text', 'Roboto', sans-serif;
+        color: #F7F4D5;
+        background-color: #0A3323;
+        min-height: 100vh;
+    }
+
+    .header {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin-bottom: 16px;
+    }
+
+    .header-pin {
+        font-size: 20px;
+    }
+
+    .header h2 {
+        font-size: 20px;
+        font-weight: 700;
+        margin: 0;
+    }
+
+    .viewer-selector {
+        margin-bottom: 16px;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+    .viewer-selector label {
+        font-size: 14px;
+        color: #F7F4D5;
+    }
+
+    .viewer-selector select {
+        flex: 1;
+        padding: 8px 12px;
+        border: 1px solid #174734;
+        border-radius: 12px;
+        background-color: #F7F4D5;
+        color: #0A3323;
+        font-size: 14px;
+        min-height: 44px;
+    }
+
+    .empty-state {
+        text-align: center;
+        padding: 40px 20px;
+    }
+
+    .empty-state p {
+        font-size: 16px;
+        color: #F7F4D5;
+        margin-bottom: 16px;
+    }
+
+    .btn-add {
+        display: inline-block;
+        padding: 12px 24px;
+        background-color: #F7F4D5;
+        color: #0A3323;
+        border-radius: 12px;
+        text-decoration: none;
+        font-size: 14px;
+        font-weight: 500;
+        min-height: 44px;
+    }
+
+    .currency-sections {
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+    }
+
+    .currency-section {
+        background-color: #F7F4D5;
+        border-radius: 16px;
+        padding: 16px;
+        color: #0A3323;
+    }
+
+    .currency-header {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin-bottom: 12px;
+        padding-bottom: 8px;
+        border-bottom: 1px solid #E2DEB8;
+    }
+
+    .currency-badge {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-width: 32px;
+        height: 24px;
+        padding: 0 8px;
+        background-color: #105666;
+        color: #F7F4D5;
+        border-radius: 8px;
+        font-size: 12px;
+        font-weight: 600;
+    }
+
+    .currency-total {
+        font-size: 14px;
+        font-weight: 600;
+    }
+
+    .expense-list {
+        list-style: none;
+        padding: 0;
+        margin: 0;
+    }
+
+    .expense-card {
+        display: flex;
+        align-items: flex-start;
+        padding: 12px 0;
+        border-bottom: 1px solid #E2DEB8;
+    }
+
+    .expense-card:last-child {
+        border-bottom: none;
+    }
+
+    .expense-date {
+        font-size: 11px;
+        color: #0A3323;
+        opacity: 65%;
+        min-width: 60px;
+    }
+
+    .expense-main {
+        flex: 1;
+    }
+
+    .expense-title {
+        font-size: 14px;
+        font-weight: 500;
+        margin-bottom: 2px;
+    }
+
+    .expense-payer {
+        font-size: 12px;
+        color: #0A3323;
+        opacity: 65%;
+    }
+
+    .expense-amounts {
+        text-align: right;
+    }
+
+    .expense-total-amount {
+        font-size: 16px;
+        font-weight: 700;
+        font-variant-numeric: tabular-nums;
+    }
+
+    .expense-share {
+        font-size: 12px;
+        color: #0A3323;
+        opacity: 65%;
+    }
+</style>
