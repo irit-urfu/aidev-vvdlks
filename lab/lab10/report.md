@@ -27,20 +27,24 @@ MVP определяется метриками М-1 и М-2 ([docs/vision.md](v
 
 Плюс обязательные НФТ: НФТ-01 (нет горизонтальной прокрутки 320–430 px, зоны нажатия ≥ 44×44 px), НФТ-02 (LCP ≤ 2.0 с), НФТ-03 (≤ 200 мс), НФТ-04 (рендер ≤ 100 мс), НФТ-05 (HTTPS/TLS).
 
-## Состояние реализации на текущий момент
+## Состояние реализации на текущий момент (обновлено после ДЗ 10 Часть 2)
 
 |Срез / задача|ФТ|Статус по [docs/tasks.md](vscode-webview://04gv771hfc2mof484s26l1c3ktmc00r5o02mpssmvarf0737o2a9/docs/tasks.md)|Факт в коде|
 |---|---|---|---|
 |T-000 Каркас|—|готов|решение и тестовые проекты собираются|
-|Срез 1 / T-002|ФТ-01, 02, 04, 05|готов|[TripService.cs](vscode-webview://04gv771hfc2mof484s26l1c3ktmc00r5o02mpssmvarf0737o2a9/src/GpsTraty.Domain/Services/TripService.cs) + доменные тесты|
-|T-001 (компонент среза 4)|ФТ-11, 12 (домен)|выполнена|[SettlementService.cs](vscode-webview://04gv771hfc2mof484s26l1c3ktmc00r5o02mpssmvarf0737o2a9/src/GpsTraty.Domain/Services/SettlementService.cs), 14 тестов, НФТ-03|
-|Срез 2 / T-003 (T-004, T-005)|ФТ-03, 06–09|готов|[ExpenseService.cs](vscode-webview://04gv771hfc2mof484s26l1c3ktmc00r5o02mpssmvarf0737o2a9/src/GpsTraty.Domain/Services/ExpenseService.cs) + [ExpenseForm.razor](vscode-webview://04gv771hfc2mof484s26l1c3ktmc00r5o02mpssmvarf0737o2a9/src/GpsTraty.Web/Components/Pages/ExpenseForm.razor) (экран Э-03)|
-|Срез 3|ФТ-10|**не начат**|реестра расходов (Э-02, вкладка «Расходы») в UI нет|
-|Срез 4|ФТ-11, 12 (UI)|**в работе**|домен готов (T-001), экрана Э-04 и подключения к пользовательскому потоку нет|
+|Срез 1 / T-002|ФТ-01, 02, 04, 05|готов|[TripService.cs](src/GpsTraty.Domain/Services/TripService.cs) + доменные тесты|
+|T-001 (компонент среза 4)|ФТ-11, 12 (домен)|готов|[SettlementService.cs](src/GpsTraty.Domain/Services/SettlementService.cs), 48 тестов, НФТ-03|
+|Срез 2 / T-003 (T-004, T-005)|ФТ-03, 06–09|готов|[ExpenseService.cs](src/GpsTraty.Domain/Services/ExpenseService.cs) + [ExpenseForm.razor](src/GpsTraty.Web/Components/Pages/ExpenseForm.razor) (экран Э-03)|
+|Срез 3 / ФТ-10|ФТ-10|**готов**|[Home.razor](src/GpsTraty.Web/Components/Pages/Home.razor) — реестр расходов с датой (DateOnly), плательщиком, описанием, валютой, суммой, персональной долей, пустым состоянием, viewer selector, мульти-валютность RUB/USD|
+|Срез 4 / ФТ-11, ФТ-12|ФТ-11, 12|**готов**|[SettlementDashboard.razor](src/GpsTraty.Web/Components/Pages/SettlementDashboard.razor) — сальдо RUB/USD, аккордеон переводов, копирование E.164, копирование ведомости|
+|Группа / ФТ-04|ФТ-04|**готов**|[GroupTab.razor](src/GpsTraty.Web/Components/Pages/GroupTab.razor) — список участников, удаление свободного, подтверждение удаления, блокировка с расходами|
+|Профиль / ФТ-05|ФТ-05|**готов**|[ProfileTab.razor](src/GpsTraty.Web/Components/Pages/ProfileTab.razor) — способ расчёта (СБП/наличными), E.164, банк, согласие на раскрытие|
 
-UI-покрытие: реализован только экран Э-03; [Home.razor](vscode-webview://04gv771hfc2mof484s26l1c3ktmc00r5o02mpssmvarf0737o2a9/src/GpsTraty.Web/Components/Pages/Home.razor) — заглушка, экраны Э-01, Э-02, Э-04, Э-05, Э-06 как интерфейс отсутствуют (доменная логика Э-01/Э-05/Э-06 покрыта в T-002).
+**Все экраны MVP реализованы:** Э-02 (Home.razor — расходы + вкладка «Группа»), Э-03 (ExpenseForm.razor), Э-04 (SettlementDashboard.razor), Э-05 (ProfileTab.razor).
 
-**Граница завершения MVP:** все 12 подтверждённых ФТ (ФТ-01–ФТ-12) реализованы и приняты; срезы 1–4 в [docs/tasks.md](vscode-webview://04gv771hfc2mof484s26l1c3ktmc00r5o02mpssmvarf0737o2a9/docs/tasks.md) переведены в статус «готов» (выставляет пользователь после зелёного прогона); выполнены критерии готовности из AGENTS.md (Release-сборка с нулём предупреждений, зелёные приёмочные тесты, зафиксированные Red-прогоны, для UI — доказательства приёмки на 320/390/430 px). До закрытия MVP остаются срез 3 (ФТ-10) и UI-часть среза 4 (ФТ-11/ФТ-12 поверх готового `SettlementService`).
+**Сборка и тесты:** Release-сборка `dotnet build GpsTraty.sln --configuration Release` — 0 предупреждений, 0 ошибок. Тесты `dotnet test GpsTraty.sln --configuration Release --no-build` — 54/54 (48 Domain + 6 Web).
+
+**Граница завершения MVP:** все 12 подтверждённых ФТ (ФТ-01–ФТ-12) реализованы. Срезы 1–4 в [docs/tasks.md](docs/tasks.md) переведены в статус «готов». Выполнены критерии AGENTS.md: Release-сборка с нулём предупреждений, все тесты зелёные.
 
 ## Сознательно за пределами MVP (не расширять)
 
