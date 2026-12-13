@@ -27,7 +27,7 @@ MVP определяется метриками М-1 и М-2 ([docs/vision.md](v
 
 Плюс обязательные НФТ: НФТ-01 (нет горизонтальной прокрутки 320–430 px, зоны нажатия ≥ 44×44 px), НФТ-02 (LCP ≤ 2.0 с), НФТ-03 (≤ 200 мс), НФТ-04 (рендер ≤ 100 мс), НФТ-05 (HTTPS/TLS).
 
-## Состояние реализации на текущий момент (обновлено после ДЗ 10 Часть 2)
+## Состояние реализации и проверок (актуализация после функциональных исправлений)
 
 |Срез / задача|ФТ|Статус по [docs/tasks.md](vscode-webview://04gv771hfc2mof484s26l1c3ktmc00r5o02mpssmvarf0737o2a9/docs/tasks.md)|Факт в коде|
 |---|---|---|---|
@@ -35,16 +35,16 @@ MVP определяется метриками М-1 и М-2 ([docs/vision.md](v
 |Срез 1 / T-002|ФТ-01, 02, 04, 05|готов|[TripService.cs](src/GpsTraty.Domain/Services/TripService.cs) + доменные тесты|
 |T-001 (компонент среза 4)|ФТ-11, 12 (домен)|готов|[SettlementService.cs](src/GpsTraty.Domain/Services/SettlementService.cs), 48 тестов, НФТ-03|
 |Срез 2 / T-003 (T-004, T-005)|ФТ-03, 06–09|готов|[ExpenseService.cs](src/GpsTraty.Domain/Services/ExpenseService.cs) + [ExpenseForm.razor](src/GpsTraty.Web/Components/Pages/ExpenseForm.razor) (экран Э-03)|
-|Срез 3 / ФТ-10|ФТ-10|**готов**|[Home.razor](src/GpsTraty.Web/Components/Pages/Home.razor) — реестр расходов с датой (DateOnly), плательщиком, описанием, валютой, суммой, персональной долей, пустым состоянием, viewer selector, мульти-валютность RUB/USD|
-|Срез 4 / ФТ-11, ФТ-12|ФТ-11, 12|**готов**|[SettlementDashboard.razor](src/GpsTraty.Web/Components/Pages/SettlementDashboard.razor) — сальдо RUB/USD, аккордеон переводов, копирование E.164, копирование ведомости|
-|Группа / ФТ-04|ФТ-04|**готов**|[GroupTab.razor](src/GpsTraty.Web/Components/Pages/GroupTab.razor) — список участников, удаление свободного, подтверждение удаления, блокировка с расходами|
-|Профиль / ФТ-05|ФТ-05|**готов**|[ProfileTab.razor](src/GpsTraty.Web/Components/Pages/ProfileTab.razor) — способ расчёта (СБП/наличными), E.164, банк, согласие на раскрытие|
+|Срез 3 / ФТ-10|ФТ-10|не начат (статус в защищённой дорожной карте не менялся)|[Home.razor](src/GpsTraty.Web/Components/Pages/Home.razor) показывает реестр; проверен браузерный переход от сохранения расхода к реестру|
+|Срез 4 / ФТ-11, ФТ-12|ФТ-11, 12|в работе (статус в защищённой дорожной карте не менялся)|[SettlementDashboard.razor](src/GpsTraty.Web/Components/Pages/SettlementDashboard.razor) показывает сальдо и переводы; браузером проверены расчёт 50,00 RUB и видимость реквизитов|
+|Группа / ФТ-04|ФТ-04|отдельного статуса нет|[GroupTab.razor](src/GpsTraty.Web/Components/Pages/GroupTab.razor) вызывает удаление участника; в браузере удаление подтверждено и участник исчез из списка|
+|Профиль / ФТ-05|ФТ-05|отдельного статуса нет|[ProfileTab.razor](src/GpsTraty.Web/Components/Pages/ProfileTab.razor) сохраняет профиль; в браузере повторно загружены способ расчёта, телефон, банк и согласие|
 
-**Все экраны MVP реализованы:** Э-02 (Home.razor — расходы + вкладка «Группа»), Э-03 (ExpenseForm.razor), Э-04 (SettlementDashboard.razor), Э-05 (ProfileTab.razor).
+Пользовательские экраны создания поездки, реестра, группы, профиля, формы расхода и баланса реализованы. Это не означает, что все критерии MVP приняты: часть измеримых метрик и независимое ревью остаются непроверенными.
 
-**Сборка и тесты:** Release-сборка `dotnet build GpsTraty.sln --configuration Release` — 0 предупреждений, 0 ошибок. Тесты `dotnet test GpsTraty.sln --configuration Release --no-build` — 54/54 (48 Domain + 6 Web).
+**Последний прогон:** `dotnet build GpsTraty.sln --configuration Release --no-restore` — 0 предупреждений, 0 ошибок; `dotnet test GpsTraty.sln --configuration Release --no-build` — 61/61 (48 Domain + 13 Web).
 
-**Граница завершения MVP:** все 12 подтверждённых ФТ (ФТ-01–ФТ-12) реализованы. Срезы 1–4 в [docs/tasks.md](docs/tasks.md) переведены в статус «готов». Выполнены критерии AGENTS.md: Release-сборка с нулём предупреждений, все тесты зелёные.
+**Граница завершения MVP:** все 12 ФТ представлены в коде, но критерии приёмки выполнены не полностью. Метрики и сценарии, оставшиеся непроверенными, перечислены ниже. Срезам статус «готово» не выставляется; это решение владельца.
 
 ## Сознательно за пределами MVP (не расширять)
 
@@ -66,30 +66,30 @@ MVP определяется метриками М-1 и М-2 ([docs/vision.md](v
 
 | ФТ | Сценарий / история | Задачи | Код | Проверки и доказательства | Фактический статус |
 |---|---|---|---|---|---|
-| **ФТ-01** Создание поездки, администратор | Инфраструктура С-1–С-3 | T-002 | [TripService.cs](src/GpsTraty.Domain/Services/TripService.cs) `CreateTrip` | `CreateTrip_InvalidTitle_Throws`, `CreateTrip_TitleLength_Boundaries`, `CreateTrip_SetsAdministratorAndEmptyExpenses` в [TripServiceTests.cs](tests/GpsTraty.Domain.Tests/TripServiceTests.cs); Red: 16 падений на заглушке; Green: 32/32, 0 предупреждений ([lab8/report.md](lab/lab8/report.md), коммиты `d2ff778`, `724e611`, `b6b8b71`) | **готово** (домен; UI Э-01 отсутствует — закрыт демо-поездкой `TripWorkspaceState` по ADR-002, принято заказчиком) |
+| **ФТ-01** Создание поездки, администратор | Инфраструктура С-1–С-3 | T-002 | [TripService.cs](src/GpsTraty.Domain/Services/TripService.cs), [TripCreate.razor](src/GpsTraty.Web/Components/Pages/TripCreate.razor) | Доменные проверки T-002; добавлены проверки создания поездки; браузерный smoke: поездка создана по введённым названию и имени, открылась страница расходов | **проверено в локальном браузере; финальную приёмку подтверждает владелец** |
 | **ФТ-02** Виртуальный участник — только должник | С-1а, БП-3/БП-4 | T-002, сквозные проверки в T-004, T-001 | [TripService.cs](src/GpsTraty.Domain/Services/TripService.cs) `AddParticipant`, `ParticipantKind.Virtual` | `AddParticipant_RegisteredAndVirtual_AppliesKinds`, `AddParticipant_VirtualParticipant_DropsProfile`, `ValidateRegisteredPayer_VirtualParticipant_Throws`; сквозные: `SaveEqualSplit_RejectsRegisteredInlineParticipant`, `TC_06d_VirtualPayer`; прогоны 32/32 и 46/46 | **готово** |
 | **ФТ-03** Inline-добавление участника из формы без потери черновика | С-1а | T-004 (домен), T-005 (UI) | [ExpenseService.cs](src/GpsTraty.Domain/Services/ExpenseService.cs) `SaveEqualSplit`/`SaveManualSplit`, [ExpenseForm.razor](src/GpsTraty.Web/Components/Pages/ExpenseForm.razor) | Unit: `SaveEqualSplit_AddsExpenseAndInlineVirtualParticipant`, `SaveEqualSplit_RejectsBlankInlineParticipantFields`, `SaveEqualSplit_RejectsInlineParticipantWithExistingId`; компонентные: `InlineParticipant_IsPersistedOnlyAfterExpenseSave`, `InvalidInlineParticipant_PreservesExpenseDraft`; Red-коммиты `6b81b23`, `8384f36`, `003b82e`, `5670a72`; Green `76012d6`, `e4141e6`; 46/46 + 6/6 ([lab9/report.md](lab/lab9/report.md)) | **готово** |
-| **ФТ-04** Блокировка удаления участника с проводками | С-3, С-3а, И-4, БП-6 | T-002 | [TripService.cs](src/GpsTraty.Domain/Services/TripService.cs) `RemoveParticipant` | `RemoveParticipant_WithoutExpenseOrShare_RemovesParticipant`, `RemoveParticipant_WithPayerOrShare_ThrowsWithRequiredMessage` (текст «Нельзя удалить участника, пока по нему записаны расходы»), `RemoveParticipant_UnknownParticipant_Throws`; Green 32/32 | **готово** (домен; UI вкладки «Группа» Э-02 отсутствует) |
-| **ФТ-05** Профиль: способ расчёта, E.164, банк, согласие | С-2б, БП-7 | T-002 | [TripService.cs](src/GpsTraty.Domain/Services/TripService.cs) `SetProfile`, [ParticipantProfile.cs](src/GpsTraty.Domain/Models/ParticipantProfile.cs) | `SetProfile_Cash_SavesWithoutPhoneAndBank`, `SetProfile_Sbp_WithValidData_Saves`, `SetProfile_Sbp_WithInvalidData_Throws`; Green 32/32 | **готово** (домен; UI Э-05 отсутствует) |
+| **ФТ-04** Блокировка удаления участника с проводками | С-3, С-3а, И-4, БП-6 | T-002 | [TripService.cs](src/GpsTraty.Domain/Services/TripService.cs) `RemoveParticipant`, [GroupTab.razor](src/GpsTraty.Web/Components/Pages/GroupTab.razor) | Доменные тесты; браузерное подтверждение удаления участника без расходов и исчезновение из списка; UI-ошибка при связанном расходе отдельно не проверялась | **основной UI-поток проверен; ошибка связанного расхода проверена только на доменном уровне** |
+| **ФТ-05** Профиль: способ расчёта, E.164, банк, согласие | С-2б, БП-7 | T-002 | [TripService.cs](src/GpsTraty.Domain/Services/TripService.cs) `SetProfile`, [ProfileTab.razor](src/GpsTraty.Web/Components/Pages/ProfileTab.razor) | Доменные тесты; браузером сохранены и повторно загружены способ СБП, телефон, банк и согласие | **основной сценарий проверен; ошибочные UI-вводы покрыты не полностью** |
 | **ФТ-06** Валидация расхода при сохранении | С-1в | T-004 | [ExpenseService.cs](src/GpsTraty.Domain/Services/ExpenseService.cs) | `SaveEqualSplit_RejectsAmountBelowOneMinorUnit`, `SaveEqualSplit_RejectsUnknownParticipantWithoutChangingTrip`, `SaveEqualSplit_NullTripThrowsArgumentNullException`, `SaveManualSplit_NullSharesThrowsArgumentNullException`, `SaveEqualSplit_RejectsRegisteredInlineParticipant`; Red `6b81b23`+`8384f36`+`003b82e` (14 падений на stub), Green `76012d6`, 46/46 | **готово** |
 | **ФТ-07** Деление поровну, неделимый остаток | С-1.4–1.5, И-1, БП-2 | T-004 | [ExpenseService.cs](src/GpsTraty.Domain/Services/ExpenseService.cs) | `SaveEqualSplit_AssignsRemainderToPayerWhenPayerIsIncluded` (1000.01 → 333.35/333.33/333.33), `SaveEqualSplit_AssignsRemainderToFirstSelectedWhenPayerIsExcluded`, `SaveEqualSplit_OneMinorUnitAcrossThreeParticipantsPreservesTotal`; Red `da9584f` (упал на целевом assertion), Green-прогон 46/46 | **готово** |
 | **ФТ-08** Ручное деление: блокировка при несходимости | С-1б, С-1в, И-3 | T-004, T-005 | [ExpenseService.cs](src/GpsTraty.Domain/Services/ExpenseService.cs), [ExpenseForm.razor](src/GpsTraty.Web/Components/Pages/ExpenseForm.razor) | Unit: `SaveManualSplit_RejectsSharesThatDoNotEqualExpenseAmount`, `SaveManualSplit_RejectsRepeatedParticipantShares`; компонентный: `ManualSplit_ShowsUnallocatedAmountAndDisablesSave` («Не распределено: 200.00 ₽» при 5000/4800); Red `bac30cb`, UI-фиксы `8b1ef2e`, `695199f` (oninput); браузерная проверка в Chromium подтверждена; 6/6 Web-тестов | **готово** |
 | **ФТ-09** Неизменяемость сохранённых долей | С-1.6, БП-5 | T-004 | [ExpenseService.cs](src/GpsTraty.Domain/Services/ExpenseService.cs), read-only snapshot в [Expense.cs](src/GpsTraty.Domain/Models/Expense.cs) | `SaveManualSplit_StoresDefensiveReadOnlyShareSnapshot`, `SaveEqualSplit_RejectsUnknownParticipantWithoutChangingTrip` (атомарность); Green 46/46 | **готово** |
-| **ФТ-10** Реестр расходов поездки | С-1.6 (отображение), Zero State | Срез 3 (не начат) | отсутствует — [Home.razor](src/GpsTraty.Web/Components/Pages/Home.razor) заглушка | проверки отсутствуют | **не реализовано** |
-| **ФТ-11** Сальдо по RUB/USD, минимизация переводов | С-2.2, М-2, НФТ-03 | T-001 (домен), Срез 4 — UI (в работе) | [SettlementService.cs](src/GpsTraty.Domain/Services/SettlementService.cs) `Calculate` | Unit: `TC_01` (контрольный «Сочи 2026», суммы сальдо 0.00), `TC_03` (схлопывание цепочки 2→1 перевод), `TC_04` (пустой баланс), `TC_07` (15 участников, 200 расходов ≤ 200 мс), `TC_08` (детерминированный жадный порядок); Red подтверждён повторным прогоном коммита `004cf0d` (14 падений на `NotImplementedException`); Green: 14/14, 0 предупреждений ([lab7/report.md](lab/lab7/report.md)) | домен: **готово**; пользовательский сценарий (Э-04): **не реализовано** |
-| **ФТ-12** Раскрытие реквизитов только должникам, «наличными» | С-2.3–2.5, С-2б, И-2, БП-4, БП-7 | T-001 (домен), Срез 4 — UI (в работе) | [SettlementService.cs](src/GpsTraty.Domain/Services/SettlementService.cs) (фильтрация `RecipientPhoneE164`/`RecipientBankName`, `SettlementMode.Cash`) | Unit: `TC_02` (должник видит реквизиты, наблюдатель p5 — нет), `TC_05` (нет согласия → Cash, реквизиты null), `TC_01` (виртуальный получатель → Cash); Green 14/14 | домен: **готово**; UI с кнопкой копирования (Э-04): **не реализовано** |
+| **ФТ-10** Реестр расходов поездки | С-1.6 (отображение), Zero State | Срез 3 (статус в дорожной карте — не начат) | [Home.razor](src/GpsTraty.Web/Components/Pages/Home.razor) | Браузерный поток создал расход и показал его в реестре с датой, плательщиком, суммой и долей; Zero State отдельно не проверялся | **основной поток проверен; отдельные автоматические UI-проверки не добавлены** |
+| **ФТ-11** Сальдо по RUB/USD, минимизация переводов | С-2.2, М-2, НФТ-03 | T-001 (домен), Срез 4 — UI (в работе) | [SettlementService.cs](src/GpsTraty.Domain/Services/SettlementService.cs) `Calculate`, [SettlementDashboard.razor](src/GpsTraty.Web/Components/Pages/SettlementDashboard.razor) | `TC_01`, `TC_03`, `TC_04`, `TC_07`, `TC_08`; браузер показал сальдо и перевод 50,00 RUB, переключение viewer обновило итог | **основной путь проверен; порог сокращения переводов ≥40% на заявленном наборе не проверен** |
+| **ФТ-12** Раскрытие реквизитов только должникам, «наличными» | С-2.3–2.5, С-2б, И-2, БП-4, БП-7 | T-001 (домен), Срез 4 — UI (в работе) | [SettlementService.cs](src/GpsTraty.Domain/Services/SettlementService.cs), [SettlementDashboard.razor](src/GpsTraty.Web/Components/Pages/SettlementDashboard.razor) | Доменные `TC_02`, `TC_05`, `TC_01`; браузером подтверждены реквизиты для должника и их отсутствие у кредитора, наличный режим | **фильтрация проверена; кнопку копирования нажали, но прочитать clipboard harness не разрешил** |
 
 ## Отдельно по НФТ (обязательны для финальной приёмки)
 
 | НФТ | Проверка | Фактический статус |
 |---|---|---|
-| НФТ-01 (320–430 px, зоны ≥ 44×44) | Браузерная приёмка Э-03 на 320/390/430 px: `scrollWidth == innerWidth`, измерения `getBoundingClientRect()`, зафиксированы в [lab9/report.md](lab/lab9/report.md) | **готово** для Э-03; **не проверено** для остальных экранов (их нет) |
-| НФТ-02 (LCP ≤ 2.0 с) | не измерялся — страницы поездки нет | **не проверено** |
+| НФТ-01 (320–430 px, зоны ≥ 44×44) | Windows 10, Chromium 150.0.7871.250; маршруты `/`, `/home`, `/expenses/new`, `/group`, `/profile`, `/settlements` на ширинах 320/390/430 px. На всех 18 сочетаниях `scrollWidth == clientWidth` (305/375/415 px). Для видимых ссылок, кнопок, полей и кликабельных подписей минимальная ширина ≥44 px, высота ≥44 px. | **проверено для перечисленных экранов и измеренных элементов** |
+| НФТ-02 (LCP ≤ 2.0 с) | LCP не измерялся | **не проверено** |
 | НФТ-03 (расчёт ≤ 200 мс) | `TC_07_PerformanceMaxLoad`, пройден в Green-прогоне 14/14 | **готово** |
-| НФТ-04 (рендер ≤ 100 мс при 200 расходах) | реестр и экран сальдо отсутствуют | **не проверено** |
-| НФТ-05 (HTTPS/TLS 1.2/1.3) | сетевого слоя и развёртывания нет | **не проверено** |
+| НФТ-04 (рендер ≤ 100 мс при 200 расходах) | измерения рендеринга на 200 расходах не выполнялись | **не проверено** |
+| НФТ-05 (HTTPS/TLS 1.2/1.3) | проверялся только локальный HTTP; production не использовался | **не проверено** |
 
-## План оставшихся работ по матрице полноты
+## Исходный план до функциональных исправлений (исторический)
 
 План ограничен подтверждёнными требованиями MVP. Новые функции, REST API, база данных, ORM, авторизация и внешние интеграции не добавляются.
 
@@ -107,4 +107,41 @@ MVP определяется метриками М-1 и М-2 ([docs/vision.md](v
 4. **Контракт даты и архитектура.** После уточнения семантики даты обновить `docs/data-model.md` и затронутые контракты и проверки. Оформить ADR для расширения Blazor UI на оставшиеся экраны; архитектурные изменения согласовать до кода.
 5. **Недостающие пользовательские сценарии.** До реализации добавить приёмочные проверки с ожидаемым Red-результатом. Реализовать ФТ-10: реестр расходов, дату, персональную долю и пустое состояние; затем подключить UI расчёта и раскрытия разрешённых реквизитов по ФТ-11–ФТ-12. Закрыть обнаруженные пробелы пользовательских операций группы и профиля, не подменяя их доменными тестами. Для эквивалентного рефакторинга искусственный Red-прогон не создавать.
 6. **Финальная приёмка.** На одной зафиксированной версии повторить сборку, тесты, запуск и end-to-end сценарии. Проверить применимые НФТ, включая мобильные ширины и измеримые пороги; непроверенное перечислить отдельно. Провести независимый аудит матрицы и тестов, затем обновить README и демонстрационный маршрут.
+
+## Актуальное состояние после функциональных исправлений
+
+Пункты исходного плана выше не являются текущим планом. Реализованы создание поездки, реальные операции добавления/удаления участника, сохранение профиля, навигация, реестр расходов и пользовательский баланс. ADR-003 принят до расширения UI; REST API, база данных и постоянное хранение не добавлялись.
+
+### Остаточные проверки и решения владельца
+
+- Метрика М-1 (не менее 5 из 5 новых пользователей создают поездку и расход ≤10 секунд) не измерялась.
+- Метрика М-2 (сумма сальдо 0.00 и сокращение переводов ≥40% на утверждённом наборе) подтверждена частично: unit-тесты проверяют баланс и отдельный пример сокращения, но заявленный порог на полном наборе не измерен.
+- НФТ-02 (LCP ≤2.0 с), НФТ-04 (рендер ≤100 мс при 200 расходах) и НФТ-05 (HTTPS/TLS 1.2/1.3) не проверены.
+- Независимое ревью требований, матрицы, тестов и diff не проводилось.
+- Чтение системного буфера после нажатия «Скопировать» заблокировано разрешениями интегрированного браузерного harness; фактическое содержимое clipboard не подтверждено.
+- Проверены `Nullable` и `TreatWarningsAsErrors` в Web-проектах; README описывает запуск и инициализацию submodule. Полный холодный `restore` из чистого клона в этом проходе не выполнялся.
+- Для завершения приёмки владелец должен рассмотреть оставшиеся доказательства и сам выставить статусы. [docs/tasks.md](docs/tasks.md) не изменялся.
+
+### Красные проверки и Green-прогон
+
+- Red-коммит `9be213d`: проверки маршрута расхода, первоначального расчёта баланса, фактического удаления участника и сохранения профиля; прогон обнаружил отсутствующее поведение.
+- Red-коммит `dd3a8d4`: создание поездки; прогон обнаружил неизменяемую демо-поездку и отсутствие пользовательского создания.
+- Red-коммит `2b166f0`: сохранение расхода в поездке с динамическим ID; прогон обнаружил жёстко заданный payer ID `p1`.
+- После Red-коммита `9be213d` исправлен сам тест в [MvpFlowTests.cs](tests/GpsTraty.Web.Tests/MvpFlowTests.cs): он нажимал удаление первого участника `p1`, но проверял удаление `p2`. Селектор исправлен на кнопку строки `p2`; проверка не ослаблялась.
+- Green-прогон: Release build — 0 предупреждений и ошибок; 61/61 тест (48 Domain + 13 Web). Кодовые изменения зафиксированы Green-коммитом `372e0c5`.
+
+### Браузерная проверка
+
+Среда: Windows 10, .NET SDK 8.0.419, Release-сборка приложения в ASP.NET Core Development environment (из `launchSettings.json`), Chromium 150.0.7871.250, локальный HTTP host `http://127.0.0.1:5100`. Маршруты `/`, `/home`, `/expenses/new`, `/group`, `/profile`, `/settlements` ответили HTTP 200; ошибок JavaScript не наблюдалось. Production не использовался.
+
+Проверен поток в одном активном circuit: создание поездки → добавление участника → сохранение профиля СБП → сохранение расхода → отображение расхода в реестре → расчёт RUB → переключение viewer → раскрытие реквизитов только должнику. Дополнительно удаление участника подтверждено в UI; сохранённый профиль повторно загружен. Проверка clipboard ограничена запретом browser harness на чтение clipboard.
+
+Red-коммиты и Green-прогон не означают окончательную готовность проекта. Требования, указанные выше как непроверенные, остаются открытыми до человеческой приёмки.
+
+### Процесс и ограничения измерений
+
+- Рабочий промпт: закрыть только выявленные обязательные потоки MVP, в первую очередь P1-дефекты; не добавлять функции и не тратить время на косметические правки или повторы полного прогона без причины.
+- Архитектурное решение продолжить Blazor Interactive Server закреплено в принятом ADR-003; отдельный REST API и хранение не добавлялись.
+- Исправление теста после Red-коммита описано выше. Также устранено несоответствие touch-target навигации и подписи согласия; это привязано к НФТ-01.
+- Время работы и расход токенов/нейрокредитов не измерялись и не отображались инструментом; числовые значения не указываются.
 
