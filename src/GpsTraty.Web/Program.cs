@@ -8,6 +8,8 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddRazorComponents()
     .AddInteractiveServerComponents();
 builder.Services.AddScoped<ExpenseService>();
+builder.Services.AddScoped<SettlementService>();
+builder.Services.AddScoped<TripService>();
 builder.Services.AddScoped<TripWorkspaceState>();
 
 var app = builder.Build();

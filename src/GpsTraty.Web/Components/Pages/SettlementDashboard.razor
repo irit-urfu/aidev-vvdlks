@@ -1,0 +1,577 @@
+@page "/settlements"
+@using System.Linq
+
+<PageTitle>Баланс</PageTitle>
+
+<div class="settlement-page">
+    @if (Trip is null)
+    {
+        <p>Загрузка поездки...</p>
+    }
+    else
+    {
+        <div class="header">
+            <span class="header-pin">📍</span>
+            <h2>@Trip.Title — Баланс</h2>
+        </div>
+
+        <div class="viewer-selector">
+            <label for="settlement-viewer-select">От имени:</label>
+            <select id="settlement-viewer-select" @bind="ViewerParticipantId" @bind:event="onchange" @bind:after="UpdateViewer">
+                @foreach (var p in Trip.Participants)
+                {
+                    <option value="@p.Id">@p.DisplayName</option>
+                }
+            </select>
+        </div>
+
+        @if (summary is not null)
+        {
+            <div class="viewer-summary">
+                <h3>Ваш итог</h3>
+                <div class="currency-summary @GetBalanceClass(summary.Rub.ViewerNetBalance)">
+                    <span class="currency-badge">₽</span>
+                    <span class="balance-amount">@FormatAmount(Math.Abs(summary.Rub.ViewerNetBalance))</span>
+                    <span class="balance-label">@GetBalanceLabel(summary.Rub.ViewerNetBalance, "₽")</span>
+                </div>
+                <div class="currency-summary @GetBalanceClass(summary.Usd.ViewerNetBalance)">
+                    <span class="currency-badge">$</span>
+                    <span class="balance-amount">@FormatAmount(Math.Abs(summary.Usd.ViewerNetBalance))</span>
+                    <span class="balance-label">@GetBalanceLabel(summary.Usd.ViewerNetBalance, "$")</span>
+                </div>
+            </div>
+
+            <div class="transfers-section">
+                <h4>Переводы RUB</h4>
+                @if (summary.Rub.Transfers.Count == 0)
+                {
+                    <p class="no-transfers">Переводов нет.</p>
+                }
+                else
+                {
+                    <ul class="transfer-list">
+                        @foreach (var transfer in summary.Rub.Transfers)
+                        {
+                            <li class="transfer-item @(expandedTransfers.Contains(transfer) ? "expanded" : "")">
+                                <div class="transfer-header" @onclick="() => ToggleTransfer(transfer)">
+                                    <div class="transfer-parties">
+                                        <span class="debtor">@transfer.DebtorName</span>
+                                        <span class="arrow">→</span>
+                                        <span class="creditor">@transfer.CreditorName</span>
+                                    </div>
+                                    <div class="transfer-amount">
+                                        <span class="amount">@FormatAmount(transfer.Amount) ₽</span>
+                                    </div>
+                                </div>
+                                @if (expandedTransfers.Contains(transfer))
+                                {
+                                    <div class="transfer-details">
+                                        @if (transfer.SettlementMode == SettlementMode.Cash)
+                                        {
+                                            <div class="cash-badge">💵 Расчет наличными при встрече</div>
+                                        }
+                                        else if (transfer.RecipientPhoneE164 is not null && transfer.RecipientBankName is not null)
+                                        {
+                                            <div class="recipient-info">
+                                                <div class="info-row">
+                                                    <span class="info-label">Телефон:</span>
+                                                    <span class="info-value">@FormatPhone(transfer.RecipientPhoneE164)</span>
+                                                    <button class="btn-copy" @onclick="() => CopyPhone(transfer.RecipientPhoneE164)">
+                                                        Скопировать
+                                                    </button>
+                                                </div>
+                                                <div class="info-row">
+                                                    <span class="info-label">Банк:</span>
+                                                    <span class="info-value">@transfer.RecipientBankName</span>
+                                                </div>
+                                            </div>
+                                        }
+                                        else
+                                        {
+                                            <div class="cash-badge">💵 Расчет наличными при встрече</div>
+                                        }
+                                    </div>
+                                }
+                            </li>
+                        }
+                    </ul>
+                }
+            </div>
+
+            <div class="transfers-section">
+                <h4>Переводы USD</h4>
+                @if (summary.Usd.Transfers.Count == 0)
+                {
+                    <p class="no-transfers">Переводов нет.</p>
+                }
+                else
+                {
+                    <ul class="transfer-list">
+                        @foreach (var transfer in summary.Usd.Transfers)
+                        {
+                            <li class="transfer-item @(expandedTransfers.Contains(transfer) ? "expanded" : "")">
+                                <div class="transfer-header" @onclick="() => ToggleTransfer(transfer)">
+                                    <div class="transfer-parties">
+                                        <span class="debtor">@transfer.DebtorName</span>
+                                        <span class="arrow">→</span>
+                                        <span class="creditor">@transfer.CreditorName</span>
+                                    </div>
+                                    <div class="transfer-amount">
+                                        <span class="amount">@FormatAmount(transfer.Amount) $</span>
+                                    </div>
+                                </div>
+                                @if (expandedTransfers.Contains(transfer))
+                                {
+                                    <div class="transfer-details">
+                                        @if (transfer.SettlementMode == SettlementMode.Cash)
+                                        {
+                                            <div class="cash-badge">💵 Расчет наличными при встрече</div>
+                                        }
+                                        else if (transfer.RecipientPhoneE164 is not null && transfer.RecipientBankName is not null)
+                                        {
+                                            <div class="recipient-info">
+                                                <div class="info-row">
+                                                    <span class="info-label">Телефон:</span>
+                                                    <span class="info-value">@FormatPhone(transfer.RecipientPhoneE164)</span>
+                                                    <button class="btn-copy" @onclick="() => CopyPhone(transfer.RecipientPhoneE164)">
+                                                        Скопировать
+                                                    </button>
+                                                </div>
+                                                <div class="info-row">
+                                                    <span class="info-label">Банк:</span>
+                                                    <span class="info-value">@transfer.RecipientBankName</span>
+                                                </div>
+                                            </div>
+                                        }
+                                        else
+                                        {
+                                            <div class="cash-badge">💵 Расчет наличными при встрече</div>
+                                        }
+                                    </div>
+                                }
+                            </li>
+                        }
+                    </ul>
+                }
+            </div>
+
+            <button class="btn-send-statement" @onclick="() => SendStatement()">
+                Отправить ведомость в чат
+            </button>
+        }
+    }
+</div>
+
+@if (copyToastVisible)
+{
+    <div class="toast-overlay">
+        <div class="toast">@toastMessage</div>
+    </div>
+}
+
+@code {
+    private string ViewerParticipantId = string.Empty;
+    private SettlementSummary? summary;
+    private HashSet<object> expandedTransfers = new();
+    private bool copyToastVisible = false;
+    private string toastMessage = "";
+
+    [Inject] public TripWorkspaceState TripWorkspace { get; set; } = default!;
+    [Inject] public SettlementService SettlementService { get; set; } = default!;
+    [Inject] public IJSRuntime JS { get; set; } = default!;
+
+    private Trip? Trip => TripWorkspace.CurrentTrip;
+
+    protected override void OnInitialized()
+    {
+        ViewerParticipantId = TripWorkspace.ViewerParticipantId;
+        CalculateSettlements();
+    }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        ViewerParticipantId = TripWorkspace.ViewerParticipantId;
+        CalculateSettlements();
+        await Task.CompletedTask;
+    }
+
+    private void UpdateViewer()
+    {
+        TripWorkspace.SetViewerParticipantId(ViewerParticipantId);
+        CalculateSettlements();
+    }
+
+    private void CalculateSettlements()
+    {
+        if (Trip is null || string.IsNullOrEmpty(ViewerParticipantId)) return;
+
+        var allExpenses = Trip.Expenses.ToList();
+        var allParticipants = Trip.Participants.ToList();
+
+        summary = SettlementService.Calculate(allParticipants, allExpenses, ViewerParticipantId);
+    }
+
+    private void ToggleTransfer(object transfer)
+    {
+        if (expandedTransfers.Contains(transfer))
+            expandedTransfers.Remove(transfer);
+        else
+            expandedTransfers.Add(transfer);
+    }
+
+    private async Task CopyPhone(string phoneE164)
+    {
+        try
+        {
+            await JS.InvokeVoidAsync("navigator.clipboard.writeText", phoneE164);
+            toastMessage = "Номер скопирован для перевода в банковском приложении";
+            copyToastVisible = true;
+            await Task.Delay(2000);
+            copyToastVisible = false;
+            StateHasChanged();
+        }
+        catch
+        {
+            toastMessage = "Не удалось скопировать номер";
+            copyToastVisible = true;
+            await Task.Delay(2000);
+            copyToastVisible = false;
+            StateHasChanged();
+        }
+    }
+
+    private async Task SendStatement()
+    {
+        if (summary is null || Trip is null) return;
+
+        var lines = new List<string>();
+        lines.Add($"Ведомость взаиморасчетов — {Trip.Title}");
+        lines.Add($"От имени: {ViewerParticipantId}");
+        lines.Add("");
+
+        lines.Add("RUB:");
+        lines.Add($"  Сальдо: {FormatAmount(summary.Rub.ViewerNetBalance)} ₽");
+        foreach (var t in summary.Rub.Transfers)
+        {
+            lines.Add($"  {t.DebtorName} → {t.CreditorName}: {FormatAmount(t.Amount)} ₽");
+        }
+        lines.Add("");
+
+        lines.Add("USD:");
+        lines.Add($"  Сальдо: {FormatAmount(summary.Usd.ViewerNetBalance)} $");
+        foreach (var t in summary.Usd.Transfers)
+        {
+            lines.Add($"  {t.DebtorName} → {t.CreditorName}: {FormatAmount(t.Amount)} $");
+        }
+
+        var text = string.Join("\n", lines);
+
+        try
+        {
+            await JS.InvokeVoidAsync("navigator.clipboard.writeText", text);
+            toastMessage = "Ведомость скопирована в буфер обмена";
+            copyToastVisible = true;
+            await Task.Delay(2000);
+            copyToastVisible = false;
+        }
+        catch
+        {
+            toastMessage = "Не удалось скопировать ведомость";
+            copyToastVisible = true;
+            await Task.Delay(2000);
+            copyToastVisible = false;
+        }
+        StateHasChanged();
+    }
+
+    private string GetBalanceLabel(decimal balance, string currencySymbol)
+    {
+        if (balance > 0.001m) return $"Вам вернут {FormatAmount(balance)} {currencySymbol}";
+        if (balance < -0.001m) return $"Вы должны {FormatAmount(Math.Abs(balance))} {currencySymbol}";
+        return "Баланс сведён";
+    }
+
+    private string GetBalanceClass(decimal balance)
+    {
+        if (balance > 0.001m) return "positive";
+        if (balance < -0.001m) return "negative";
+        return "neutral";
+    }
+
+    private string FormatAmount(decimal amount)
+    {
+        return amount.ToString("N2");
+    }
+
+    private string FormatPhone(string phoneE164)
+    {
+        if (string.IsNullOrEmpty(phoneE164)) return "";
+        if (phoneE164.StartsWith("+7") && phoneE164.Length == 12)
+        {
+            return $"+7 ({phoneE164[2..5]}) {phoneE164[5..8]}-{phoneE164[8..10]}-{phoneE164[10..12]}";
+        }
+        return phoneE164;
+    }
+}
+
+<style>
+    .settlement-page {
+        max-width: 390px;
+        margin: 0 auto;
+        padding: 16px;
+        font-family: 'Inter', 'SF Pro Text', 'Roboto', sans-serif;
+        color: #F7F4D5;
+        background-color: #0A3323;
+        min-height: 100vh;
+    }
+
+    .header {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin-bottom: 16px;
+    }
+
+    .header-pin {
+        font-size: 20px;
+    }
+
+    .header h2 {
+        font-size: 20px;
+        font-weight: 700;
+        margin: 0;
+    }
+
+    .viewer-selector {
+        margin-bottom: 16px;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+    .viewer-selector label {
+        font-size: 14px;
+        color: #F7F4D5;
+    }
+
+    .viewer-selector select {
+        flex: 1;
+        padding: 8px 12px;
+        border: 1px solid #174734;
+        border-radius: 12px;
+        background-color: #F7F4D5;
+        color: #0A3323;
+        font-size: 14px;
+        min-height: 44px;
+    }
+
+    .viewer-summary {
+        background-color: #F7F4D5;
+        border-radius: 16px;
+        padding: 16px;
+        margin-bottom: 16px;
+        color: #0A3323;
+    }
+
+    .viewer-summary h3 {
+        margin: 0 0 12px 0;
+        font-size: 16px;
+        font-weight: 700;
+    }
+
+    .currency-summary {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 12px;
+        border-radius: 12px;
+        margin-bottom: 8px;
+    }
+
+    .currency-summary.positive {
+        background-color: #839958;
+        color: #F7F4D5;
+    }
+
+    .currency-summary.negative {
+        background-color: #D3968C;
+        color: #F7F4D5;
+    }
+
+    .currency-summary.neutral {
+        background-color: #EFEBC7;
+        color: #0A3323;
+    }
+
+    .currency-badge {
+        font-size: 14px;
+        font-weight: 700;
+    }
+
+    .balance-amount {
+        font-size: 18px;
+        font-weight: 700;
+        font-variant-numeric: tabular-nums;
+    }
+
+    .balance-label {
+        font-size: 12px;
+        opacity: 80%;
+        margin-left: auto;
+    }
+
+    .transfers-section {
+        background-color: #F7F4D5;
+        border-radius: 16px;
+        padding: 16px;
+        margin-bottom: 16px;
+        color: #0A3323;
+    }
+
+    .transfers-section h4 {
+        margin: 0 0 12px 0;
+        font-size: 16px;
+        font-weight: 700;
+    }
+
+    .no-transfers {
+        font-size: 14px;
+        color: #0A3323;
+        opacity: 65%;
+        margin: 0;
+    }
+
+    .transfer-list {
+        list-style: none;
+        padding: 0;
+        margin: 0;
+    }
+
+    .transfer-item {
+        border-bottom: 1px solid #E2DEB8;
+    }
+
+    .transfer-item:last-child {
+        border-bottom: none;
+    }
+
+    .transfer-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 12px 0;
+        cursor: pointer;
+        min-height: 44px;
+    }
+
+    .transfer-parties {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        font-size: 14px;
+    }
+
+    .arrow {
+        color: #0A3323;
+        opacity: 65%;
+    }
+
+    .transfer-amount {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+    .amount {
+        font-size: 14px;
+        font-weight: 700;
+        font-variant-numeric: tabular-nums;
+    }
+
+    .transfer-details {
+        padding: 0 0 12px 0;
+    }
+
+    .recipient-info {
+        background-color: #EFEBC7;
+        border-radius: 12px;
+        padding: 12px;
+    }
+
+    .info-row {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 4px 0;
+        font-size: 14px;
+    }
+
+    .info-label {
+        opacity: 65%;
+        min-width: 70px;
+    }
+
+    .info-value {
+        font-weight: 500;
+    }
+
+    .btn-copy {
+        margin-left: auto;
+        background: none;
+        border: 1px solid #174734;
+        border-radius: 8px;
+        padding: 6px 10px;
+        cursor: pointer;
+        color: #0A3323;
+        font-size: 12px;
+        min-height: 44px;
+        min-width: 44px;
+    }
+
+    .btn-copy:hover {
+        background-color: #174734;
+        color: #F7F4D5;
+    }
+
+    .cash-badge {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 12px;
+        background-color: #EFEBC7;
+        border-radius: 12px;
+        font-size: 14px;
+        color: #0A3323;
+    }
+
+    .btn-send-statement {
+        width: 100%;
+        padding: 14px 24px;
+        background-color: #F7F4D5;
+        color: #0A3323;
+        border: none;
+        border-radius: 12px;
+        font-size: 14px;
+        font-weight: 500;
+        cursor: pointer;
+        min-height: 44px;
+        margin-bottom: 20px;
+    }
+
+    .toast-overlay {
+        position: fixed;
+        bottom: 20px;
+        left: 50%;
+        transform: translateX(-50%);
+        z-index: 1000;
+    }
+
+    .toast {
+        background-color: #0A3323;
+        color: #F7F4D5;
+        padding: 12px 24px;
+        border-radius: 12px;
+        font-size: 14px;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+    }
+</style>
