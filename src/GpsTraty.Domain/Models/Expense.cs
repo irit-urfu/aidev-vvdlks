@@ -18,6 +18,7 @@ public record Expense
         Title = title ?? throw new ArgumentNullException(nameof(title));
         Amount = amount;
         Currency = currency;
-        Shares = shares ?? throw new ArgumentNullException(nameof(shares));
+        Shares = new ReadOnlyCollection<ExpenseShare>(
+            (shares ?? throw new ArgumentNullException(nameof(shares))).ToArray());
     }
 };
