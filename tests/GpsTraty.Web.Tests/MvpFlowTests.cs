@@ -1,0 +1,68 @@
+using Bunit;
+using GpsTraty.Domain.Models;
+using GpsTraty.Domain.Services;
+using GpsTraty.Web.Components.Pages;
+using GpsTraty.Web.State;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace GpsTraty.Web.Tests;
+
+public sealed class MvpFlowTests : BunitContext
+{
+    private readonly TripWorkspaceState _workspace = new();
+
+    public MvpFlowTests()
+    {
+        Services.AddScoped(_ => _workspace);
+        Services.AddScoped<ExpenseService>();
+        Services.AddScoped<TripService>();
+        Services.AddScoped<SettlementService>();
+    }
+
+    [Fact]
+    public void Home_AddExpenseLinkUsesExistingExpenseRoute()
+    {
+        var cut = Render<Home>();
+
+        Assert.Equal("/expenses/new", cut.Find(".btn-add").GetAttribute("href"));
+    }
+
+    [Fact]
+    public void SettlementDashboard_CalculatesForDefaultViewerOnFirstRender()
+    {
+        var cut = Render<SettlementDashboard>();
+
+        Assert.Contains("Ваш итог", cut.Markup);
+    }
+
+    [Fact]
+    public void GroupTab_ConfirmDeleteRemovesUnlinkedParticipant()
+    {
+        var cut = Render<GroupTab>();
+        cut.Find(".btn-delete").Click();
+        cut.Find(".btn-confirm-delete").Click();
+
+        Assert.DoesNotContain(_workspace.Trip.Participants, participant => participant.Id == "p2");
+    }
+
+    [Fact]
+    public void ProfileTab_SavePersistsSbpProfile()
+    {
+        var cut = Render<ProfileTab>();
+        cut.FindAll(".toggle-btn")[0].Click();
+        cut.Find("#phone-input").Input("+79991112233");
+        cut.Find("#bank-input").Input("Т-Банк");
+        cut.Find("input[type=checkbox]").Change(true);
+
+        cut.Find(".btn-save").Click();
+
+        var profile = _workspace.Trip.Participants
+            .Single(participant => participant.Id == "p1")
+            .Profile;
+        Assert.NotNull(profile);
+        Assert.Equal(SettlementMode.Sbp, profile.SettlementMode);
+        Assert.Equal("+79991112233", profile.PhoneE164);
+        Assert.Equal("Т-Банк", profile.BankName);
+        Assert.True(profile.ConsentGiven);
+    }
+}
