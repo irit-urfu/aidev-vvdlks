@@ -3,12 +3,17 @@
 @inject TripWorkspaceState Workspace
 @inject ExpenseService ExpenseService
 
-<PageTitle>Новый расход — @Workspace.Trip.Title</PageTitle>
+<PageTitle>Новый расход — @TripTitle</PageTitle>
 
 <main class="expense-page">
+    @if (CurrentTrip is null)
+    {
+        <div class="notice notice-error" role="alert">Выберите поездку, чтобы добавить расход.</div>
+    }
+
     <header class="trip-heading">
         <p class="eyebrow">Поездка</p>
-        <h1>@Workspace.Trip.Title</h1>
+        <h1>@TripTitle</h1>
         <p>Добавьте расход и выберите, как разделить сумму.</p>
     </header>
 
@@ -44,7 +49,7 @@
 
             <label for="expense-payer">Кто оплатил</label>
             <select id="expense-payer" @bind="_payerParticipantId">
-                @foreach (var participant in Workspace.Trip.Participants.Where(item => item.Kind == ParticipantKind.Registered))
+                @foreach (var participant in Trip.Participants.Where(item => item.Kind == ParticipantKind.Registered))
                 {
                     <option value="@participant.Id">@participant.DisplayName</option>
                 }
@@ -115,7 +120,7 @@
             }
             else
             {
-                <p class="pending-participant">@_inlineParticipant.DisplayName будет добавлен после сохранения расхода.</p>
+                <p class="pending-participant">@_inlineParticipant?.DisplayName будет добавлен после сохранения расхода.</p>
             }
         </section>
 
@@ -124,11 +129,11 @@
         </button>
     </form>
 
-    @if (Workspace.Trip.Expenses.Count > 0)
+    @if (CurrentTrip is not null && Trip.Expenses.Count > 0)
     {
         <section class="saved-expenses" aria-labelledby="saved-expenses-heading">
             <h2 id="saved-expenses-heading">Сохранённые расходы</h2>
-            @foreach (var expense in Workspace.Trip.Expenses)
+            @foreach (var expense in Trip.Expenses)
             {
                 <article class="saved-expense">
                     <strong>@expense.Title</strong>
@@ -146,6 +151,12 @@
         Manual
     }
 
+    private Trip? CurrentTrip => Workspace.CurrentTrip;
+
+    private string TripTitle => CurrentTrip?.Title ?? string.Empty;
+
+    private Trip Trip => CurrentTrip!;
+
     private readonly HashSet<string> _selectedParticipantIds = new(StringComparer.Ordinal);
     private readonly Dictionary<string, decimal> _manualAmounts = new(StringComparer.Ordinal);
     private string _title = string.Empty;
@@ -160,8 +171,8 @@
 
     private IEnumerable<Participant> Participants =>
         _inlineParticipant is null
-            ? Workspace.Trip.Participants
-            : Workspace.Trip.Participants.Append(_inlineParticipant);
+            ? Trip.Participants
+            : Trip.Participants.Append(_inlineParticipant);
 
     private decimal SelectedManualAmount => Participants
         .Where(participant => _selectedParticipantIds.Contains(participant.Id))
@@ -187,8 +198,9 @@
 
     protected override void OnInitialized()
     {
-        _payerParticipantId = Workspace.Trip.AdministratorParticipantId;
-        foreach (var participant in Workspace.Trip.Participants)
+        if (CurrentTrip is null) return;
+        _payerParticipantId = Trip.AdministratorParticipantId;
+        foreach (var participant in Trip.Participants)
         {
             _selectedParticipantIds.Add(participant.Id);
             _manualAmounts[participant.Id] = 0m;
@@ -235,6 +247,7 @@
 
     private void SaveExpense()
     {
+        if (CurrentTrip is null) return;
         var selectedIds = Participants
             .Where(participant => _selectedParticipantIds.Contains(participant.Id))
             .Select(participant => participant.Id)
@@ -245,7 +258,7 @@
             var expenseId = NextExpenseId();
             var updatedTrip = _splitMode == SplitMode.Equal
                 ? ExpenseService.SaveEqualSplit(
-                    Workspace.Trip,
+                    Trip,
                     expenseId,
                     _payerParticipantId,
                     _title,
@@ -254,7 +267,7 @@
                     selectedIds,
                     _inlineParticipant)
                 : ExpenseService.SaveManualSplit(
-                    Workspace.Trip,
+                    Trip,
                     expenseId,
                     _payerParticipantId,
                     _title,
@@ -263,7 +276,7 @@
                     selectedIds.Select(id => new ExpenseShare(id, _manualAmounts[id])).ToArray(),
                     _inlineParticipant);
 
-            Workspace.UpdateTrip(updatedTrip);
+            Workspace.AddTrip(updatedTrip);
             _errorMessage = null;
             _successMessage = "Расход сохранён.";
             ResetDraft();
@@ -287,10 +300,10 @@
 
     private string NextExpenseId()
     {
-        var existingIds = Workspace.Trip.Expenses
+        var existingIds = Trip.Expenses
             .Select(expense => expense.Id)
             .ToHashSet(StringComparer.Ordinal);
-        var candidate = Workspace.Trip.Expenses.Count + 1;
+        var candidate = Trip.Expenses.Count + 1;
         while (existingIds.Contains($"e{candidate}"))
             candidate++;
 
@@ -299,17 +312,18 @@
 
     private void ResetDraft()
     {
+        if (CurrentTrip is null) return;
         _title = string.Empty;
         _amount = null;
         _inlineName = string.Empty;
         _inlineParticipant = null;
-        _payerParticipantId = Workspace.Trip.AdministratorParticipantId;
+        _payerParticipantId = Trip.AdministratorParticipantId;
         _currency = Currency.RUB;
         _splitMode = SplitMode.Equal;
         _selectedParticipantIds.Clear();
         _manualAmounts.Clear();
 
-        foreach (var participant in Workspace.Trip.Participants)
+        foreach (var participant in Trip.Participants)
         {
             _selectedParticipantIds.Add(participant.Id);
             _manualAmounts[participant.Id] = 0m;

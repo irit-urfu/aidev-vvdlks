@@ -99,7 +99,7 @@
     [Inject] public TripWorkspaceState TripWorkspace { get; set; } = default!;
     [Inject] public TripService TripService { get; set; } = default!;
 
-    private Trip? Trip => TripWorkspace.Trip;
+    private Trip? Trip => TripWorkspace.CurrentTrip;
 
     private string GetKindBadge(ParticipantKind kind)
     {
@@ -133,7 +133,7 @@
 
         try
         {
-            TripWorkspace.UpdateTrip(TripService.RemoveParticipant(Trip!, confirmDeleteParticipant.Id));
+            TripWorkspace.AddTrip(TripService.RemoveParticipant(Trip!, confirmDeleteParticipant.Id));
             deleteErrorMessage = $"Участник {confirmDeleteParticipant.DisplayName} удалён";
         }
         catch (ArgumentException exception)
@@ -190,7 +190,7 @@
                 newParticipantName.Trim(),
                 newParticipantKind,
                 null);
-            TripWorkspace.UpdateTrip(TripService.AddParticipant(Trip, participant));
+            TripWorkspace.AddTrip(TripService.AddParticipant(Trip, participant));
             CancelAdd();
         }
         catch (ArgumentException exception)

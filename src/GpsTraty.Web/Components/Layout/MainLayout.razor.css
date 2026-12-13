@@ -15,26 +15,4 @@
         position: absolute;
         right: 0.75rem;
         top: 0.5rem;
-    }
-.app-nav {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: 8px;
-    max-width: 430px;
-    margin: 0 auto;
-    padding: 8px;
-}
-
-.app-nav ::deep a {
-    display: inline-flex;
-    align-items: center;
-    min-height: 44px;
-    padding: 0 10px;
-    color: #0A3323;
-    font-size: 14px;
-}
-
-.app-nav ::deep a.active {
-    font-weight: 700;
 }

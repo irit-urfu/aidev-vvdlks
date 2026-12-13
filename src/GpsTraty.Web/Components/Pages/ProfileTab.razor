@@ -93,7 +93,7 @@
     [Inject] public TripService TripService { get; set; } = default!;
     [Inject] public NavigationManager Navigation { get; set; } = default!;
 
-    private Trip? Trip => TripWorkspace.Trip;
+    private Trip? Trip => TripWorkspace.CurrentTrip;
     private Participant? CurrentParticipant => Trip?.Participants.FirstOrDefault(
         participant => participant.Id == TripWorkspace.ViewerParticipantId);
 
@@ -143,7 +143,7 @@
                 settlementMode == SettlementMode.Sbp ? PhoneE164 : null,
                 settlementMode == SettlementMode.Sbp ? BankName : null,
                 settlementMode == SettlementMode.Sbp && showRequisites);
-            TripWorkspace.UpdateTrip(TripService.SetProfile(Trip, profile));
+            TripWorkspace.AddTrip(TripService.SetProfile(Trip, profile));
             saveError = null;
             Navigation.NavigateTo("/home");
         }

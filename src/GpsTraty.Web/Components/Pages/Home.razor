@@ -27,11 +27,11 @@
         </div>
 
         <div class="expense-feed">
+            <a href="/expenses/new" class="btn-add">+ Добавить расход</a>
             @if (!Trip.Expenses.Any())
             {
                 <div class="empty-state">
                     <p>В этой поездке пока нет расходов</p>
-                    <a href="/expenses/new" class="btn-add">+ Добавить расход</a>
                 </div>
             }
             else
@@ -65,7 +65,6 @@
                         </div>
                     }
                 </div>
-                <a href="/expenses/new" class="btn-add">+ Добавить расход</a>
             }
         </div>
     }
@@ -74,7 +73,7 @@
 @code {
     [Inject] public TripWorkspaceState TripWorkspace { get; set; } = default!;
 
-    private Trip? Trip => TripWorkspace.Trip;
+    private Trip? Trip => TripWorkspace.CurrentTrip;
     private string ViewerParticipantId
     {
         get => TripWorkspace.ViewerParticipantId;
@@ -163,7 +162,7 @@
 
     .empty-state {
         text-align: center;
-        padding: 40px 20px;
+        padding: 16px 0;
     }
 
     .empty-state p {
@@ -173,7 +172,11 @@
     }
 
     .btn-add {
-        display: inline-block;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        box-sizing: border-box;
+        width: 100%;
         padding: 12px 24px;
         background-color: #F7F4D5;
         color: #0A3323;
@@ -182,6 +185,7 @@
         font-size: 14px;
         font-weight: 500;
         min-height: 44px;
+        margin-bottom: 16px;
     }
 
     .currency-sections {

@@ -2,6 +2,18 @@ h1:focus {
     outline: none;
 }
 
+html,
+body {
+    min-height: 100%;
+    margin: 0;
+    background-color: #0A3323;
+}
+
+body {
+    color: #F7F4D5;
+    font-family: 'Inter', 'SF Pro Text', 'Roboto', sans-serif;
+}
+
 .valid.modified:not([type=checkbox]) {
     outline: 1px solid #26b050;
 }
@@ -20,10 +32,196 @@ h1:focus {
     color: white;
 }
 
-    .blazor-error-boundary::after {
-        content: "An error has occurred."
-    }
+.blazor-error-boundary::after {
+    content: "An error has occurred."
+}
 
 .darker-border-checkbox.form-check-input {
     border-color: #929292;
+}
+
+/* App Layout */
+.app-layout {
+    min-height: 100vh;
+    min-height: 100dvh;
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    background-color: #0A3323;
+}
+
+.app-nav {
+    display: flex;
+    gap: 0;
+    padding: 0;
+    margin: 0;
+    background-color: #0A3323;
+    border-bottom: 1px solid #174734;
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    width: 100%;
+    min-height: 44px;
+    box-sizing: border-box;
+}
+
+.app-nav--secondary {
+    top: 45px;
+    border-bottom: 2px solid #105666;
+}
+
+.nav-link {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 8px;
+    font-size: 14px;
+    font-weight: 500;
+    color: #F7F4D5;
+    text-decoration: none;
+    border: none;
+    background: none;
+    cursor: pointer;
+    min-height: 44px;
+    min-width: 44px;
+    box-sizing: border-box;
+    transition: background-color 0.2s, color 0.2s;
+    position: relative;
+}
+
+.nav-link:hover {
+    background-color: #174734;
+}
+
+.nav-link.active {
+    background-color: #174734;
+    color: #F7F4D5;
+}
+
+.nav-link.active::after {
+    content: '';
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    height: 2px;
+    background-color: #105666;
+}
+
+.app-main {
+    flex: 1;
+    width: 100%;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    background-color: #0A3323;
+}
+
+.app-main > .home-page,
+.app-main > .group-page,
+.app-main > .profile-page,
+.app-main > .settlement-page,
+.app-main > .trips-page,
+.app-main > .trip-create {
+    box-sizing: border-box;
+    width: 100%;
+}
+
+/* Base styles for all pages */
+.page-container {
+    max-width: 390px;
+    margin: 0 auto;
+    padding: 16px;
+    font-family: 'Inter', 'SF Pro Text', 'Roboto', sans-serif;
+    color: #F7F4D5;
+    background-color: #0A3323;
+    min-height: 100vh;
+    box-sizing: border-box;
+}
+
+.page-container > h1,
+.page-container > h2 {
+    font-size: 20px;
+    font-weight: 700;
+    margin: 0 0 16px 0;
+    color: #F7F4D5;
+}
+
+/* Empty state */
+.empty-state {
+    text-align: center;
+    padding: 40px 20px;
+}
+
+.empty-state p {
+    font-size: 16px;
+    color: #F7F4D5;
+    margin-bottom: 16px;
+}
+
+/* Buttons */
+.btn-primary {
+    display: inline-block;
+    padding: 12px 24px;
+    background-color: #F7F4D5;
+    color: #0A3323;
+    border: none;
+    border-radius: 12px;
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    min-height: 44px;
+    text-decoration: none;
+    text-align: center;
+}
+
+.btn-primary:hover {
+    background-color: #EFEBC7;
+}
+
+/* Form elements */
+.form-input {
+    width: 100%;
+    padding: 12px;
+    border: 1px solid #E2DEB8;
+    border-radius: 12px;
+    font-size: 14px;
+    background-color: #EFEBC7;
+    color: #0A3323;
+    min-height: 44px;
+    box-sizing: border-box;
+}
+
+.form-input:focus {
+    outline: none;
+    border-color: #0A3323;
+}
+
+.form-error {
+    display: block;
+    font-size: 12px;
+    color: #D3968C;
+    margin-top: 4px;
+}
+
+/* Modal */
+.modal-overlay {
+    position: fixed;
+    inset: 0;
+    background-color: rgba(0, 0, 0, 0.5);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 100;
+}
+
+.modal-content {
+    box-sizing: border-box;
+    background-color: #F7F4D5;
+    border-radius: 16px;
+    padding: 24px;
+    width: 90%;
+    max-width: 350px;
+    color: #0A3323;
 }

@@ -1,17 +1,54 @@
 ﻿@inherits LayoutComponentBase
+@inject TripWorkspaceState TripWorkspace
+@inject NavigationManager Navigation
 
-<nav class="app-nav" aria-label="Основная навигация">
-    <NavLink href="/">Новая поездка</NavLink>
-    <NavLink href="/home">Расходы</NavLink>
-    <NavLink href="/group">Группа</NavLink>
-    <NavLink href="/profile">Профиль</NavLink>
-    <NavLink href="/settlements">Баланс</NavLink>
-</nav>
+<div class="app-layout">
+    <nav class="app-nav app-nav--primary" aria-label="Главная навигация">
+        <NavLink href="/trips" class="nav-link" Match="NavLinkMatch.All">
+            Поездки
+        </NavLink>
+        <NavLink href="/profile" class="nav-link">
+            Профиль
+        </NavLink>
+    </nav>
 
-@Body
+    @if (ShowTripNavigation)
+    {
+        <nav class="app-nav app-nav--secondary" aria-label="Навигация поездки">
+            <NavLink href="/home" class="nav-link">
+                Расходы
+            </NavLink>
+            <NavLink href="/group" class="nav-link">
+                Группа
+            </NavLink>
+            <NavLink href="/settlements" class="nav-link">
+                Баланс
+            </NavLink>
+        </nav>
+    }
+
+    <main class="app-main">
+        @Body
+    </main>
+</div>
 
 <div id="blazor-error-ui">
     An unhandled error has occurred.
     <a href="" class="reload">Reload</a>
     <a class="dismiss">🗙</a>
 </div>
+
+@code {
+    private bool ShowTripNavigation
+    {
+        get
+        {
+            var path = Navigation.ToBaseRelativePath(Navigation.Uri).Split('?', '#')[0].TrimEnd('/');
+            return TripWorkspace.CurrentTripId is not null
+                && (string.Equals(path, "home", StringComparison.OrdinalIgnoreCase)
+                    || string.Equals(path, "expenses/new", StringComparison.OrdinalIgnoreCase)
+                    || string.Equals(path, "group", StringComparison.OrdinalIgnoreCase)
+                    || string.Equals(path, "settlements", StringComparison.OrdinalIgnoreCase));
+        }
+    }
+}

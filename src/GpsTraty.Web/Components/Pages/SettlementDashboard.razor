@@ -180,7 +180,7 @@
     [Inject] public SettlementService SettlementService { get; set; } = default!;
     [Inject] public IJSRuntime JS { get; set; } = default!;
 
-    private Trip? Trip => TripWorkspace.Trip;
+    private Trip? Trip => TripWorkspace.CurrentTrip;
 
     protected override void OnInitialized()
     {
