@@ -61,6 +61,29 @@ public class ExpenseServiceTests
     }
 
     [Fact]
+    public void SaveEqualSplit_OneThousandAndOneCentAcrossThreeAssignsRemainderToPayer()
+    {
+        var trip = CreateTripWithParticipants();
+        trip = _tripService.AddParticipant(
+            trip,
+            new Participant("p-3", "Виктор", ParticipantKind.Registered, null));
+
+        var updatedTrip = _service.SaveEqualSplit(
+            trip,
+            "e-1",
+            "p-2",
+            "Такси",
+            1000.01m,
+            Currency.RUB,
+            new[] { "p-admin", "p-2", "p-3" });
+
+        var shares = Assert.Single(updatedTrip.Expenses).Shares;
+        Assert.Equal(333.33m, shares.Single(share => share.ParticipantId == "p-admin").ShareAmount);
+        Assert.Equal(333.35m, shares.Single(share => share.ParticipantId == "p-2").ShareAmount);
+        Assert.Equal(333.33m, shares.Single(share => share.ParticipantId == "p-3").ShareAmount);
+    }
+
+    [Fact]
     public void SaveEqualSplit_AssignsRemainderToFirstSelectedWhenPayerIsExcluded()
     {
         var trip = CreateTripWithParticipants();
