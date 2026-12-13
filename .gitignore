@@ -1,6 +1,23 @@
 node_modules/
 .env
+.env.*
+*.pem
+*.key
+*.p12
+*.pfx
+*.secrets
+secrets.json
+secrets.*
+**/secrets/
 __pycache__/
 .venv/
 .idea
 .git
+# .NET
+bin/
+obj/
+TestResults/
+.vs/
+*.user
+*.suo
+.codeassistant/mcp.json

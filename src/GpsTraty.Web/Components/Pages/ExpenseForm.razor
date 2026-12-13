@@ -1,0 +1,319 @@
+@page "/"
+@page "/expenses/new"
+@rendermode InteractiveServer
+@using System.Globalization
+@inject TripWorkspaceState Workspace
+@inject ExpenseService ExpenseService
+
+<PageTitle>Новый расход — @Workspace.Trip.Title</PageTitle>
+
+<main class="expense-page">
+    <header class="trip-heading">
+        <p class="eyebrow">Поездка</p>
+        <h1>@Workspace.Trip.Title</h1>
+        <p>Добавьте расход и выберите, как разделить сумму.</p>
+    </header>
+
+    @if (!string.IsNullOrEmpty(_errorMessage))
+    {
+        <div class="notice notice-error" role="alert">@_errorMessage</div>
+    }
+    @if (!string.IsNullOrEmpty(_successMessage))
+    {
+        <div class="notice notice-success" role="status">@_successMessage</div>
+    }
+
+    <form class="expense-form" @onsubmit="SaveExpense" @onsubmit:preventDefault>
+        <section class="form-section" aria-labelledby="expense-details-heading">
+            <h2 id="expense-details-heading">Детали расхода</h2>
+            <label for="expense-title">Название</label>
+            <input id="expense-title" autocomplete="off" maxlength="100" @bind="_title" />
+
+            <div class="form-row">
+                <div>
+                    <label for="expense-amount">Сумма</label>
+                    <input id="expense-amount" type="number" min="0.01" step="0.01"
+                           @bind="_amount" @bind:event="oninput" />
+                </div>
+                <div>
+                    <label for="expense-currency">Валюта</label>
+                    <select id="expense-currency" @bind="_currency">
+                        <option value="@Currency.RUB">RUB</option>
+                        <option value="@Currency.USD">USD</option>
+                    </select>
+                </div>
+            </div>
+
+            <label for="expense-payer">Кто оплатил</label>
+            <select id="expense-payer" @bind="_payerParticipantId">
+                @foreach (var participant in Workspace.Trip.Participants.Where(item => item.Kind == ParticipantKind.Registered))
+                {
+                    <option value="@participant.Id">@participant.DisplayName</option>
+                }
+            </select>
+        </section>
+
+        <section class="form-section" aria-labelledby="split-heading">
+            <h2 id="split-heading">Как разделить</h2>
+            <div class="split-options">
+                <label class="choice">
+                    <input id="split-equal" type="radio" name="split-mode" checked="@(_splitMode == SplitMode.Equal)"
+                           @onchange="() => _splitMode = SplitMode.Equal" />
+                    <span>Поровну</span>
+                </label>
+                <label class="choice">
+                    <input id="split-manual" type="radio" name="split-mode" checked="@(_splitMode == SplitMode.Manual)"
+                           @onchange="() => _splitMode = SplitMode.Manual" />
+                    <span>Вручную</span>
+                </label>
+            </div>
+
+            <fieldset class="participant-list">
+                <legend>Участники расхода</legend>
+                @foreach (var participant in Participants)
+                {
+                    <div class="participant-row">
+                        <label class="participant-choice">
+                            <input type="checkbox" data-participant-id="@participant.Id"
+                                   checked="@_selectedParticipantIds.Contains(participant.Id)"
+                                   @onchange="args => SetParticipantSelected(participant.Id, args)" />
+                            <span>@participant.DisplayName</span>
+                            @if (participant.Kind == ParticipantKind.Virtual)
+                            {
+                                <span class="participant-kind">виртуальный</span>
+                            }
+                        </label>
+                        @if (_splitMode == SplitMode.Manual && _selectedParticipantIds.Contains(participant.Id))
+                        {
+                            <label class="share-input" for="share-@participant.Id">
+                                <span class="visually-hidden">Доля для @participant.DisplayName</span>
+                                <input id="share-@participant.Id" type="number" min="0" step="0.01"
+                                       @bind="_manualAmounts[participant.Id]" @bind:event="oninput" />
+                            </label>
+                        }
+                    </div>
+                }
+            </fieldset>
+            @if (_splitMode == SplitMode.Manual && _amount is not null)
+            {
+                <p class="split-difference" aria-live="polite">
+                    Не распределено: @RemainingAmount.ToString("0.00", CultureInfo.InvariantCulture) @CurrencySymbol
+                </p>
+            }
+        </section>
+
+        <section class="form-section" aria-labelledby="inline-heading">
+            <h2 id="inline-heading">Добавить виртуального участника</h2>
+            @if (_inlineParticipant is null)
+            {
+                <label for="inline-name">Имя участника</label>
+                <div class="inline-add">
+                    <input id="inline-name" autocomplete="off" @bind="_inlineName" />
+                    <button id="add-inline-participant" type="button" class="button button-secondary"
+                            @onclick="AddInlineParticipant">
+                        Добавить
+                    </button>
+                </div>
+            }
+            else
+            {
+                <p class="pending-participant">@_inlineParticipant.DisplayName будет добавлен после сохранения расхода.</p>
+            }
+        </section>
+
+        <button id="save-expense" type="submit" class="button button-primary" disabled="@IsSaveDisabled">
+            Сохранить расход
+        </button>
+    </form>
+
+    @if (Workspace.Trip.Expenses.Count > 0)
+    {
+        <section class="saved-expenses" aria-labelledby="saved-expenses-heading">
+            <h2 id="saved-expenses-heading">Сохранённые расходы</h2>
+            @foreach (var expense in Workspace.Trip.Expenses)
+            {
+                <article class="saved-expense">
+                    <strong>@expense.Title</strong>
+                    <span>@expense.Amount.ToString("0.00") @expense.Currency</span>
+                </article>
+            }
+        </section>
+    }
+</main>
+
+@code {
+    private enum SplitMode
+    {
+        Equal,
+        Manual
+    }
+
+    private readonly HashSet<string> _selectedParticipantIds = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, decimal> _manualAmounts = new(StringComparer.Ordinal);
+    private string _title = string.Empty;
+    private decimal? _amount;
+    private Currency _currency = Currency.RUB;
+    private string _payerParticipantId = "p1";
+    private string _inlineName = string.Empty;
+    private Participant? _inlineParticipant;
+    private SplitMode _splitMode = SplitMode.Equal;
+    private string? _errorMessage;
+    private string? _successMessage;
+
+    private IEnumerable<Participant> Participants =>
+        _inlineParticipant is null
+            ? Workspace.Trip.Participants
+            : Workspace.Trip.Participants.Append(_inlineParticipant);
+
+    private decimal SelectedManualAmount => Participants
+        .Where(participant => _selectedParticipantIds.Contains(participant.Id))
+        .Sum(participant => _manualAmounts.TryGetValue(participant.Id, out var amount) ? amount : 0m);
+
+    private decimal RemainingAmount => (_amount ?? 0m) - SelectedManualAmount;
+
+    private string CurrencySymbol => _currency == Currency.RUB ? "₽" : "$";
+
+    private bool IsSaveDisabled =>
+        _splitMode == SplitMode.Manual &&
+        (_amount is null or <= 0m ||
+         decimal.Round(_amount.Value, 2) != _amount.Value ||
+         _selectedParticipantIds.Count == 0 ||
+         RemainingAmount != 0m ||
+         Participants
+             .Where(participant => _selectedParticipantIds.Contains(participant.Id))
+             .Any(participant =>
+             {
+                 var amount = _manualAmounts[participant.Id];
+                 return amount < 0m || decimal.Round(amount, 2) != amount;
+             }));
+
+    protected override void OnInitialized()
+    {
+        foreach (var participant in Workspace.Trip.Participants)
+        {
+            _selectedParticipantIds.Add(participant.Id);
+            _manualAmounts[participant.Id] = 0m;
+        }
+    }
+
+    private void SetParticipantSelected(string participantId, ChangeEventArgs args)
+    {
+        var isSelected = args.Value is bool value
+            ? value
+            : bool.TryParse(args.Value?.ToString(), out var parsed) && parsed;
+
+        if (isSelected)
+        {
+            _selectedParticipantIds.Add(participantId);
+        }
+        else
+        {
+            _selectedParticipantIds.Remove(participantId);
+        }
+    }
+
+    private void AddInlineParticipant()
+    {
+        if (string.IsNullOrWhiteSpace(_inlineName))
+        {
+            _errorMessage = "Укажите имя виртуального участника.";
+            _successMessage = null;
+            return;
+        }
+
+        var participantId = NextParticipantId();
+        _inlineParticipant = new Participant(
+            participantId,
+            _inlineName.Trim(),
+            ParticipantKind.Virtual,
+            null);
+        _selectedParticipantIds.Add(participantId);
+        _manualAmounts[participantId] = 0m;
+        _inlineName = string.Empty;
+        _errorMessage = null;
+        _successMessage = null;
+    }
+
+    private void SaveExpense()
+    {
+        var selectedIds = Participants
+            .Where(participant => _selectedParticipantIds.Contains(participant.Id))
+            .Select(participant => participant.Id)
+            .ToArray();
+
+        try
+        {
+            var expenseId = NextExpenseId();
+            var updatedTrip = _splitMode == SplitMode.Equal
+                ? ExpenseService.SaveEqualSplit(
+                    Workspace.Trip,
+                    expenseId,
+                    _payerParticipantId,
+                    _title,
+                    _amount ?? 0m,
+                    _currency,
+                    selectedIds,
+                    _inlineParticipant)
+                : ExpenseService.SaveManualSplit(
+                    Workspace.Trip,
+                    expenseId,
+                    _payerParticipantId,
+                    _title,
+                    _amount ?? 0m,
+                    _currency,
+                    selectedIds.Select(id => new ExpenseShare(id, _manualAmounts[id])).ToArray(),
+                    _inlineParticipant);
+
+            Workspace.UpdateTrip(updatedTrip);
+            _errorMessage = null;
+            _successMessage = "Расход сохранён.";
+            ResetDraft();
+        }
+        catch (ArgumentException exception)
+        {
+            _errorMessage = exception.Message;
+            _successMessage = null;
+        }
+    }
+
+    private string NextParticipantId()
+    {
+        var ids = Participants.Select(participant => participant.Id).ToHashSet(StringComparer.Ordinal);
+        var candidate = 1;
+        while (ids.Contains($"p{candidate}"))
+            candidate++;
+
+        return $"p{candidate}";
+    }
+
+    private string NextExpenseId()
+    {
+        var existingIds = Workspace.Trip.Expenses
+            .Select(expense => expense.Id)
+            .ToHashSet(StringComparer.Ordinal);
+        var candidate = Workspace.Trip.Expenses.Count + 1;
+        while (existingIds.Contains($"e{candidate}"))
+            candidate++;
+
+        return $"e{candidate}";
+    }
+
+    private void ResetDraft()
+    {
+        _title = string.Empty;
+        _amount = null;
+        _inlineName = string.Empty;
+        _inlineParticipant = null;
+        _payerParticipantId = "p1";
+        _currency = Currency.RUB;
+        _splitMode = SplitMode.Equal;
+        _selectedParticipantIds.Clear();
+        _manualAmounts.Clear();
+
+        foreach (var participant in Workspace.Trip.Participants)
+        {
+            _selectedParticipantIds.Add(participant.Id);
+            _manualAmounts[participant.Id] = 0m;
+        }
+    }
+}
