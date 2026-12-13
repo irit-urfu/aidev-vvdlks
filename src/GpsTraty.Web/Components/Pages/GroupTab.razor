@@ -1,0 +1,299 @@
+@page "/group"
+
+<PageTitle>Группа</PageTitle>
+
+<div class="group-page">
+    @if (Trip is null)
+    {
+        <p>Загрузка поездки...</p>
+    }
+    else
+    {
+        <div class="header">
+            <span class="header-pin">📍</span>
+            <h2>@Trip.Title — Группа</h2>
+        </div>
+
+        <ul class="participant-list">
+            @foreach (var participant in Trip.Participants)
+            {
+                <li class="participant-item">
+                    <div class="participant-info">
+                        <span class="participant-name">@participant.DisplayName</span>
+                        <span class="participant-badge">@GetKindBadge(participant.Kind)</span>
+                    </div>
+                    @if (CanDeleteParticipant(participant))
+                    {
+                        <button class="btn-delete" @onclick="() => ConfirmDelete(participant)">
+                            🗑
+                        </button>
+                    }
+                    else
+                    {
+                        <button class="btn-delete-disabled" disabled title="Нельзя удалить участника с расходами">
+                            🗑
+                        </button>
+                    }
+                </li>
+            }
+        </ul>
+
+        <a href="/participant-form" class="btn-add">
+            + Добавить участника
+        </a>
+    }
+
+    @if (confirmDeleteParticipant is not null)
+    {
+        <div class="confirm-overlay">
+            <div class="confirm-dialog">
+                <p>Удалить участника @confirmDeleteParticipant.DisplayName?</p>
+                <div class="confirm-actions">
+                    <button class="btn-cancel" @onclick="CancelDelete">Отмена</button>
+                    <button class="btn-confirm-delete" @onclick="ConfirmDelete">Удалить</button>
+                </div>
+            </div>
+        </div>
+    }
+
+    @if (deleteErrorToastVisible)
+    {
+        <div class="toast-overlay">
+            <div class="toast">@deleteErrorMessage</div>
+        </div>
+    }
+</div>
+
+@code {
+    private Participant? confirmDeleteParticipant;
+    private bool deleteErrorToastVisible = false;
+    private string deleteErrorMessage = "";
+
+    [Inject] public TripWorkspaceState TripWorkspace { get; set; } = default!;
+    [Inject] public NavigationManager Navigation { get; set; } = default!;
+
+    private Trip? Trip => TripWorkspace.Trip;
+
+    private string GetKindBadge(ParticipantKind kind)
+    {
+        return kind == ParticipantKind.Virtual ? "Виртуальный" : "Зарегистрированный";
+    }
+
+    private bool CanDeleteParticipant(Participant participant)
+    {
+        if (Trip is null) return false;
+        var hasExpenses = Trip.Expenses.Any(e =>
+            e.PayerParticipantId == participant.Id ||
+            e.Shares.Any(s => s.ParticipantId == participant.Id));
+        return !hasExpenses;
+    }
+
+    private void ConfirmDelete(Participant participant)
+    {
+        confirmDeleteParticipant = participant;
+        StateHasChanged();
+    }
+
+    private void CancelDelete()
+    {
+        confirmDeleteParticipant = null;
+        StateHasChanged();
+    }
+
+    private void ConfirmDelete()
+    {
+        if (confirmDeleteParticipant is null) return;
+
+        deleteErrorMessage = $"Участник {confirmDeleteParticipant.DisplayName} удалён";
+        confirmDeleteParticipant = null;
+        deleteErrorToastVisible = true;
+        StateHasChanged();
+
+        Task.Delay(2000).ContinueWith(_ =>
+        {
+            deleteErrorToastVisible = false;
+            InvokeAsync(StateHasChanged);
+        });
+    }
+}
+
+<style>
+    .group-page {
+        max-width: 390px;
+        margin: 0 auto;
+        padding: 16px;
+        font-family: 'Inter', 'SF Pro Text', 'Roboto', sans-serif;
+        color: #F7F4D5;
+        background-color: #0A3323;
+        min-height: 100vh;
+    }
+
+    .header {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin-bottom: 16px;
+    }
+
+    .header-pin {
+        font-size: 20px;
+    }
+
+    .header h2 {
+        font-size: 20px;
+        font-weight: 700;
+        margin: 0;
+    }
+
+    .participant-list {
+        list-style: none;
+        padding: 0;
+        margin: 0 0 16px 0;
+        background-color: #F7F4D5;
+        border-radius: 16px;
+        padding: 16px;
+    }
+
+    .participant-item {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 12px 0;
+        border-bottom: 1px solid #E2DEB8;
+    }
+
+    .participant-item:last-child {
+        border-bottom: none;
+    }
+
+    .participant-info {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+    .participant-name {
+        font-size: 14px;
+        font-weight: 500;
+        color: #0A3323;
+    }
+
+    .participant-badge {
+        font-size: 11px;
+        padding: 2px 8px;
+        border-radius: 8px;
+        background-color: #EFEBC7;
+        color: #0A3323;
+    }
+
+    .btn-delete {
+        background: none;
+        border: none;
+        font-size: 20px;
+        cursor: pointer;
+        min-height: 44px;
+        min-width: 44px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .btn-delete-disabled {
+        background: none;
+        border: none;
+        font-size: 20px;
+        opacity: 0.4;
+        cursor: not-allowed;
+        min-height: 44px;
+        min-width: 44px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .btn-add {
+        display: block;
+        width: 100%;
+        padding: 14px 24px;
+        background-color: #F7F4D5;
+        color: #0A3323;
+        border-radius: 12px;
+        text-decoration: none;
+        font-size: 14px;
+        font-weight: 500;
+        text-align: center;
+        min-height: 44px;
+        box-sizing: border-box;
+    }
+
+    .confirm-overlay {
+        position: fixed;
+        inset: 0;
+        background-color: rgba(0, 0, 0, 0.5);
+        display: flex;
+        align-items: flex-end;
+        justify-content: center;
+        z-index: 100;
+    }
+
+    .confirm-dialog {
+        background-color: #F7F4D5;
+        border-radius: 24px 24px 0 0;
+        padding: 24px;
+        width: 100%;
+        max-width: 390px;
+        color: #0A3323;
+    }
+
+    .confirm-dialog p {
+        margin: 0 0 16px 0;
+        font-size: 16px;
+    }
+
+    .confirm-actions {
+        display: flex;
+        gap: 8px;
+    }
+
+    .btn-cancel {
+        flex: 1;
+        padding: 12px;
+        background-color: #EFEBC7;
+        border: none;
+        border-radius: 12px;
+        font-size: 14px;
+        font-weight: 500;
+        cursor: pointer;
+        min-height: 44px;
+        color: #0A3323;
+    }
+
+    .btn-confirm-delete {
+        flex: 1;
+        padding: 12px;
+        background-color: #D3968C;
+        border: none;
+        border-radius: 12px;
+        font-size: 14px;
+        font-weight: 500;
+        cursor: pointer;
+        min-height: 44px;
+        color: #F7F4D5;
+    }
+
+    .toast-overlay {
+        position: fixed;
+        bottom: 20px;
+        left: 50%;
+        transform: translateX(-50%);
+        z-index: 1000;
+    }
+
+    .toast {
+        background-color: #D3968C;
+        color: #F7F4D5;
+        padding: 12px 24px;
+        border-radius: 12px;
+        font-size: 14px;
+    }
+</style>

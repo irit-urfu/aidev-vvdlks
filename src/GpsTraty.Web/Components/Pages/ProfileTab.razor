@@ -1,0 +1,244 @@
+@page "/profile"
+
+<PageTitle>Профиль</PageTitle>
+
+<div class="profile-page">
+    @if (Trip is null)
+    {
+        <p>Загрузка поездки...</p>
+    }
+    else
+    {
+        <div class="header">
+            <span class="header-pin">📍</span>
+            <h2>@Trip.Title — Профиль</h2>
+        </div>
+
+        <div class="profile-form">
+            <div class="form-group">
+                <label class="form-label">Имя:</label>
+                <span class="form-value">@CurrentParticipant?.DisplayName</span>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">Способ расчёта:</label>
+                <div class="toggle-group">
+                    <button class="toggle-btn @(settlementMode == SettlementMode.Sbp ? "active" : "")"
+                            @onclick="() => SetSettlementMode(SettlementMode.Sbp)">
+                        Переводом по СБП
+                    </button>
+                    <button class="toggle-btn @(settlementMode == SettlementMode.Cash ? "active" : "")"
+                            @onclick="() => SetSettlementMode(SettlementMode.Cash)">
+                        Наличными при встрече
+                    </button>
+                </div>
+            </div>
+
+            @if (settlementMode == SettlementMode.Sbp)
+            {
+                <div class="form-group">
+                    <label for="phone-input" class="form-label">Телефон (E.164):</label>
+                    <input id="phone-input" type="tel" class="form-input"
+                           @bind="PhoneE164" @bind:event="oninput"
+                           placeholder="+79991112233" />
+                    @if (!ValidatePhone(PhoneE164))
+                    {
+                        <span class="form-error">Укажите телефон в формате +7XXXXXXXXXX</span>
+                    }
+                </div>
+
+                <div class="form-group">
+                    <label for="bank-input" class="form-label">Банк:</label>
+                    <input id="bank-input" type="text" class="form-input"
+                           @bind="BankName" @bind:event="oninput"
+                           placeholder="Т-Банк" />
+                    @if (string.IsNullOrWhiteSpace(BankName))
+                    {
+                        <span class="form-error">Укажите банк</span>
+                    }
+                </div>
+            }
+
+            <div class="form-group">
+                <label class="checkbox-label">
+                    <input type="checkbox" @bind="showRequisites" />
+                    Разрешить показ реквизитов должникам
+                </label>
+                @if (settlementMode == SettlementMode.Sbp && showRequisites && !ValidatePhone(PhoneE164))
+                {
+                    <span class="form-error">Отметка требует корректного телефона</span>
+                }
+            </div>
+
+            <button class="btn-save" @onclick="SaveProfile" disabled="@IsSaveDisabled">
+                Сохранить
+            </button>
+        </div>
+    }
+</div>
+
+@code {
+    private SettlementMode settlementMode = SettlementMode.Cash;
+    private string PhoneE164 = "";
+    private string BankName = "";
+    private bool showRequisites = false;
+
+    [Inject] public TripWorkspaceState TripWorkspace { get; set; } = default!;
+    [Inject] public NavigationManager Navigation { get; set; } = default!;
+
+    private Trip? Trip => TripWorkspace.Trip;
+    private Participant? CurrentParticipant => Trip?.Participants.FirstOrDefault(p => p.Id == TripWorkspace.Trip?.AdministratorParticipantId);
+
+    private bool IsSaveDisabled => settlementMode == SettlementMode.Sbp &&
+        (!ValidatePhone(PhoneE164) || string.IsNullOrWhiteSpace(BankName));
+
+    private bool ValidatePhone(string phone)
+    {
+        if (string.IsNullOrEmpty(phone)) return false;
+        if (!phone.StartsWith("+7") || phone.Length != 12) return false;
+        for (int i = 2; i < phone.Length; i++)
+        {
+            if (!char.IsDigit(phone[i])) return false;
+        }
+        return true;
+    }
+
+    private void SetSettlementMode(SettlementMode mode)
+    {
+        settlementMode = mode;
+        if (mode == SettlementMode.Cash)
+        {
+            showRequisites = false;
+        }
+        StateHasChanged();
+    }
+
+    private void SaveProfile()
+    {
+        Navigation.NavigateTo("/home");
+    }
+}
+
+<style>
+    .profile-page {
+        max-width: 390px;
+        margin: 0 auto;
+        padding: 16px;
+        font-family: 'Inter', 'SF Pro Text', 'Roboto', sans-serif;
+        color: #F7F4D5;
+        background-color: #0A3323;
+        min-height: 100vh;
+    }
+
+    .header {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin-bottom: 16px;
+    }
+
+    .header-pin {
+        font-size: 20px;
+    }
+
+    .header h2 {
+        font-size: 20px;
+        font-weight: 700;
+        margin: 0;
+    }
+
+    .profile-form {
+        background-color: #F7F4D5;
+        border-radius: 16px;
+        padding: 16px;
+        color: #0A3323;
+    }
+
+    .form-group {
+        margin-bottom: 16px;
+    }
+
+    .form-label {
+        display: block;
+        font-size: 14px;
+        font-weight: 500;
+        margin-bottom: 8px;
+    }
+
+    .form-value {
+        font-size: 14px;
+    }
+
+    .form-input {
+        width: 100%;
+        padding: 12px;
+        border: 1px solid #E2DEB8;
+        border-radius: 12px;
+        font-size: 14px;
+        background-color: #EFEBC7;
+        color: #0A3323;
+        min-height: 44px;
+        box-sizing: border-box;
+    }
+
+    .form-input:focus {
+        outline: none;
+        border-color: #0A3323;
+    }
+
+    .form-error {
+        display: block;
+        font-size: 12px;
+        color: #D3968C;
+        margin-top: 4px;
+    }
+
+    .toggle-group {
+        display: flex;
+        gap: 8px;
+    }
+
+    .toggle-btn {
+        flex: 1;
+        padding: 12px;
+        border: 1px solid #E2DEB8;
+        border-radius: 12px;
+        background-color: #EFEBC7;
+        font-size: 14px;
+        cursor: pointer;
+        min-height: 44px;
+        color: #0A3323;
+    }
+
+    .toggle-btn.active {
+        background-color: #0A3323;
+        color: #F7F4D5;
+        border-color: #0A3323;
+    }
+
+    .checkbox-label {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 14px;
+        cursor: pointer;
+    }
+
+    .btn-save {
+        width: 100%;
+        padding: 14px 24px;
+        background-color: #0A3323;
+        color: #F7F4D5;
+        border: none;
+        border-radius: 12px;
+        font-size: 14px;
+        font-weight: 500;
+        cursor: pointer;
+        min-height: 44px;
+    }
+
+    .btn-save:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+    }
+</style>
