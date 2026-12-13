@@ -308,7 +308,7 @@
         if (string.IsNullOrEmpty(phoneE164)) return "";
         if (phoneE164.StartsWith("+7") && phoneE164.Length == 12)
         {
-            return $"+7 ({phoneE164[2..4]}) {phoneE164[4..7]}-{phoneE164[7..9]}-{phoneE164[9..]}";
+            return $"+7 ({phoneE164[2..5]}) {phoneE164[5..8]}-{phoneE164[8..10]}-{phoneE164[10..12]}";
         }
         return phoneE164;
     }

@@ -30,7 +30,9 @@
                     }
                     else
                     {
-                        <button class="btn-delete-disabled" disabled title="Нельзя удалить участника с расходами">
+                        <button class="btn-delete-disabled"
+                                title="Нельзя удалить участника, пока по нему записаны расходы"
+                                @onclick="ShowDeleteBlockedMessage">
                             🗑
                         </button>
                     }
@@ -47,6 +49,11 @@
             <div class="add-form">
                 <label for="participant-name">Имя участника</label>
                 <input id="participant-name" @bind="newParticipantName" @bind:event="oninput" />
+                <label for="participant-kind">Тип участника</label>
+                <select id="participant-kind" @bind="newParticipantKind">
+                    <option value="@ParticipantKind.Registered">Зарегистрированный</option>
+                    <option value="@ParticipantKind.Virtual">Виртуальный</option>
+                </select>
                 <div class="add-actions">
                     <button type="button" class="btn-cancel" @onclick="CancelAdd">Отмена</button>
                     <button type="button" class="btn-confirm-delete" @onclick="AddParticipant">Добавить</button>
@@ -87,6 +94,7 @@
     private bool showAddForm;
     private string newParticipantName = "";
     private string addErrorMessage = "";
+    private ParticipantKind newParticipantKind = ParticipantKind.Registered;
 
     [Inject] public TripWorkspaceState TripWorkspace { get; set; } = default!;
     [Inject] public TripService TripService { get; set; } = default!;
@@ -155,6 +163,15 @@
         showAddForm = false;
         newParticipantName = "";
         addErrorMessage = "";
+        newParticipantKind = ParticipantKind.Registered;
+    }
+
+    private async Task ShowDeleteBlockedMessage()
+    {
+        deleteErrorMessage = "Нельзя удалить участника, пока по нему записаны расходы";
+        deleteErrorToastVisible = true;
+        await Task.Delay(2000);
+        deleteErrorToastVisible = false;
     }
 
     private void AddParticipant()
@@ -171,7 +188,7 @@
             var participant = new Participant(
                 $"participant-{Guid.NewGuid():N}",
                 newParticipantName.Trim(),
-                ParticipantKind.Registered,
+                newParticipantKind,
                 null);
             TripWorkspace.UpdateTrip(TripService.AddParticipant(Trip, participant));
             CancelAdd();
@@ -303,7 +320,8 @@
         color: #0A3323;
     }
 
-    .add-form input {
+    .add-form input,
+    .add-form select {
         box-sizing: border-box;
         min-height: 44px;
         padding: 10px 12px;
