@@ -46,6 +46,29 @@ public sealed class MvpFlowTests : BunitContext
     }
 
     [Fact]
+    public void SettlementDashboard_ShowsParticipantNamesInsteadOfIdentifiers()
+    {
+        const string debtorId = "participant-225d78d275234341b45a412ea5f29655";
+        const string creditorId = "participant-883ba43fd512447b8ac1a3dc586ad971";
+        var trips = new TripService();
+        var trip = trips.CreateTrip("trip-display", "Test trip", creditorId, "Алена");
+        trip = trips.AddParticipant(
+            trip,
+            new Participant(debtorId, "Игнат", ParticipantKind.Registered, null));
+        trip = AddExpense(trip, "expense-display", creditorId, debtorId, creditorId);
+        _workspace.AddTrip(trip);
+        _workspace.SelectTrip(trip.Id);
+
+        var cut = Render<SettlementDashboard>();
+        var parties = cut.Find(".transfer-parties").TextContent;
+
+        Assert.Contains("Игнат", parties);
+        Assert.Contains("Алена", parties);
+        Assert.DoesNotContain(debtorId, parties);
+        Assert.DoesNotContain(creditorId, parties);
+    }
+
+    [Fact]
     public void GroupTab_ConfirmDeleteRemovesUnlinkedParticipant()
     {
         var cut = Render<GroupTab>();
