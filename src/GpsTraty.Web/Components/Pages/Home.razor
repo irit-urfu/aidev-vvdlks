@@ -18,25 +18,20 @@
 
         <div class="viewer-selector">
             <label for="viewer-select">От имени:</label>
-            <select id="viewer-select" @bind="ViewerParticipantId" @bind:event="onchange">
+            <select id="viewer-select" @bind="ViewerParticipantId" @bind:event="onchange" @bind:after="UpdateViewer">
                 @foreach (var p in Trip.Participants)
                 {
-                    <option value="@p.Id" selected="@(p.Id == ViewerParticipantId)">@p.DisplayName</option>
+                    <option value="@p.Id">@p.DisplayName</option>
                 }
             </select>
         </div>
-
-        @if (string.IsNullOrEmpty(ViewerParticipantId) || !Trip.Participants.Any(p => p.Id == ViewerParticipantId))
-        {
-            ViewerParticipantId = Trip.Participants.FirstOrDefault()?.Id ?? string.Empty;
-        }
 
         <div class="expense-feed">
             @if (!Trip.Expenses.Any())
             {
                 <div class="empty-state">
                     <p>В этой поездке пока нет расходов</p>
-                    <a href="/expense-form" class="btn-add">+ Добавить расход</a>
+                    <a href="/expenses/new" class="btn-add">+ Добавить расход</a>
                 </div>
             }
             else
@@ -76,12 +71,19 @@
 </div>
 
 @code {
-    private string ViewerParticipantId = string.Empty;
-
     [Inject] public TripWorkspaceState TripWorkspace { get; set; } = default!;
-    [Inject] public ExpenseService ExpenseService { get; set; } = default!;
 
     private Trip? Trip => TripWorkspace.Trip;
+    private string ViewerParticipantId
+    {
+        get => TripWorkspace.ViewerParticipantId;
+        set => TripWorkspace.SetViewerParticipantId(value);
+    }
+
+    private void UpdateViewer()
+    {
+        TripWorkspace.SetViewerParticipantId(ViewerParticipantId);
+    }
 
     private string GetCurrencySymbol(Currency currency)
     {

@@ -1,6 +1,4 @@
-@page "/"
 @page "/expenses/new"
-@rendermode InteractiveServer
 @using System.Globalization
 @inject TripWorkspaceState Workspace
 @inject ExpenseService ExpenseService
@@ -153,7 +151,7 @@
     private string _title = string.Empty;
     private decimal? _amount;
     private Currency _currency = Currency.RUB;
-    private string _payerParticipantId = "p1";
+    private string _payerParticipantId = string.Empty;
     private string _inlineName = string.Empty;
     private Participant? _inlineParticipant;
     private SplitMode _splitMode = SplitMode.Equal;
@@ -189,6 +187,7 @@
 
     protected override void OnInitialized()
     {
+        _payerParticipantId = Workspace.Trip.AdministratorParticipantId;
         foreach (var participant in Workspace.Trip.Participants)
         {
             _selectedParticipantIds.Add(participant.Id);
@@ -304,7 +303,7 @@
         _amount = null;
         _inlineName = string.Empty;
         _inlineParticipant = null;
-        _payerParticipantId = "p1";
+        _payerParticipantId = Workspace.Trip.AdministratorParticipantId;
         _currency = Currency.RUB;
         _splitMode = SplitMode.Equal;
         _selectedParticipantIds.Clear();

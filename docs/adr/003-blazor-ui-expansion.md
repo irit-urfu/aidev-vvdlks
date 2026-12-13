@@ -1,16 +1,17 @@
-# ADR-003: Расширение Blazor Web App Interactive Server на Э-02, Э-04 и Э-05
+# ADR-003: Расширение Blazor Web App Interactive Server на Э-01, Э-02, Э-04 и Э-05
 
-- **Status:** Draft
+- **Status:** Accepted
 - **Date:** 2026-12-13
 - **Related requirements:** `ФТ-10`, `ФТ-04`, `ФТ-05`, `ФТ-11`, `ФТ-12`, `БП-4`, `БП-7`
 - **Related documents:** `docs/architecture.md`, `docs/api.md`, `docs/data-model.md`, `docs/testing.md`
-- **Approval:** Pending user approval
+- **Approval:** The user selected continuing the existing Blazor Interactive Server approach for the remaining MVP screens on 2026-12-13.
 
 ## Context
 
 ADR-002 ограничил Blazor Web App Interactive Server минимальным сценарием T-003: форма Э-03 и scoped-состояние `TripWorkspaceState` для фиксированной демо-поездки.
 
-В текущем состоянии реализован только экран Э-03 (форма расхода). Остальные обязательные экраны MVP отсутствуют:
+В текущем состоянии реализован только экран Э-03 (форма расхода). Для завершения сквозных сценариев MVP необходимы:
+- **Э-01** создание поездки с вводом названия и имени администратора (ФТ-01).
 - **Э-02** Дашборд поездки (вкладки «Расходы» и «Группа») — требуется для ФТ-10 (реестр расходов) и ФТ-04 (удаление участника).
 - **Э-04** Ведомость переводов (Баланс) — требуется для ФТ-11 (сальдо) и ФТ-12 (реквизиты).
 - **Э-05** Профиль и платёжные реквизиты — требуется для ФТ-05 (настройка способа расчёта).
@@ -39,7 +40,12 @@ ADR-002 ограничил Blazor Web App Interactive Server минимальн�
 
 ## Decision
 
-Расширяем Blazor Web App Interactive Server на три экрана:
+Расширяем существующий Blazor Web App Interactive Server на экраны:
+
+### Э-01 — Создание поездки
+- Форма принимает название поездки и имя создателя.
+- Доменный `TripService` создаёт поездку, а создатель назначается администратором.
+- Новая поездка хранится в текущем scoped workspace; перезапуск сервера или circuit сбрасывает её.
 
 ### Э-02 — Дашборд поездки
 - **Вкладка «Расходы»:** реестр расходов `Expense` с полями `Date`, `PayerParticipantId`, `Title`, `Amount`, `Currency`, `Shares` (личная доля viewer). Пустое состояние при отсутствии расходов.
@@ -62,7 +68,7 @@ ADR-002 ограничил Blazor Web App Interactive Server минимальн�
 - Профиль влияет на `SettlementMode` и видимость реквизитов в Э-04 (ФТ-05, ФТ-12).
 
 ### TripWorkspaceState
-Расширяем `TripWorkspaceState` свойством `ViewerParticipantId` со значением по умолчанию `p1` (администратор). Селектор на Э-02/Э-04 позволяет менять.
+Расширяем `TripWorkspaceState` свойством `ViewerParticipantId`, по умолчанию равным идентификатору администратора текущей поездки. Селектор на Э-02/Э-04 позволяет менять viewer; значение сохраняется между маршрутами в пределах активного circuit.
 
 This decision is limited to the minimum UI needed for MVP acceptance. It does not establish authentication, persistence, or REST API.
 

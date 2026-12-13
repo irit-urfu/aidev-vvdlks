@@ -1,0 +1,95 @@
+@page "/"
+
+<PageTitle>Новая поездка</PageTitle>
+
+<main class="trip-create">
+    <h1>Новая поездка</h1>
+    <p>Создайте поездку, чтобы добавить участников и записывать общие расходы.</p>
+
+    @if (!string.IsNullOrEmpty(errorMessage))
+    {
+        <p class="form-error" role="alert">@errorMessage</p>
+    }
+
+    <form @onsubmit="CreateTrip" @onsubmit:preventDefault>
+        <label for="trip-title">Название поездки</label>
+        <input id="trip-title" maxlength="100" @bind="title" @bind:event="oninput" />
+
+        <label for="administrator-name">Ваше имя</label>
+        <input id="administrator-name" maxlength="100" @bind="administratorName" @bind:event="oninput" />
+
+        <button type="submit" disabled="@(!CanCreate)">Создать поездку</button>
+    </form>
+</main>
+
+@code {
+    private string title = "";
+    private string administratorName = "";
+    private string? errorMessage;
+
+    [Inject] public TripWorkspaceState Workspace { get; set; } = default!;
+    [Inject] public NavigationManager Navigation { get; set; } = default!;
+
+    private bool CanCreate =>
+        !string.IsNullOrWhiteSpace(title) &&
+        !string.IsNullOrWhiteSpace(administratorName);
+
+    private void CreateTrip()
+    {
+        try
+        {
+            Workspace.CreateTrip(title, administratorName);
+            errorMessage = null;
+            Navigation.NavigateTo("/home");
+        }
+        catch (ArgumentException exception)
+        {
+            errorMessage = exception.Message;
+        }
+    }
+}
+
+<style>
+    .trip-create {
+        box-sizing: border-box;
+        max-width: 430px;
+        min-height: 100vh;
+        margin: 0 auto;
+        padding: 24px 16px;
+        color: #F7F4D5;
+        background: #0A3323;
+        font-family: 'Inter', 'SF Pro Text', 'Roboto', sans-serif;
+    }
+
+    form {
+        display: grid;
+        gap: 12px;
+        margin-top: 24px;
+    }
+
+    input,
+    button {
+        box-sizing: border-box;
+        width: 100%;
+        min-height: 44px;
+        padding: 10px 12px;
+        border: 1px solid #E2DEB8;
+        border-radius: 12px;
+        font: inherit;
+    }
+
+    button {
+        color: #0A3323;
+        background: #F7F4D5;
+        cursor: pointer;
+    }
+
+    button:disabled {
+        cursor: not-allowed;
+        opacity: .6;
+    }
+
+    .form-error {
+        color: #D3968C;
+    }
+</style>

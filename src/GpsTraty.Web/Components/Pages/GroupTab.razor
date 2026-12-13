@@ -38,9 +38,25 @@
             }
         </ul>
 
-        <a href="/participant-form" class="btn-add">
-            + Добавить участника
-        </a>
+        @if (!showAddForm)
+        {
+            <button type="button" class="btn-add" @onclick="ShowAddForm">+ Добавить участника</button>
+        }
+        else
+        {
+            <div class="add-form">
+                <label for="participant-name">Имя участника</label>
+                <input id="participant-name" @bind="newParticipantName" @bind:event="oninput" />
+                <div class="add-actions">
+                    <button type="button" class="btn-cancel" @onclick="CancelAdd">Отмена</button>
+                    <button type="button" class="btn-confirm-delete" @onclick="AddParticipant">Добавить</button>
+                </div>
+                @if (!string.IsNullOrEmpty(addErrorMessage))
+                {
+                    <p class="form-error" role="alert">@addErrorMessage</p>
+                }
+            </div>
+        }
     }
 
     @if (confirmDeleteParticipant is not null)
@@ -68,9 +84,12 @@
     private Participant? confirmDeleteParticipant;
     private bool deleteErrorToastVisible = false;
     private string deleteErrorMessage = "";
+    private bool showAddForm;
+    private string newParticipantName = "";
+    private string addErrorMessage = "";
 
     [Inject] public TripWorkspaceState TripWorkspace { get; set; } = default!;
-    [Inject] public NavigationManager Navigation { get; set; } = default!;
+    [Inject] public TripService TripService { get; set; } = default!;
 
     private Trip? Trip => TripWorkspace.Trip;
 
@@ -104,7 +123,16 @@
     {
         if (confirmDeleteParticipant is null) return;
 
-        deleteErrorMessage = $"Участник {confirmDeleteParticipant.DisplayName} удалён";
+        try
+        {
+            TripWorkspace.UpdateTrip(TripService.RemoveParticipant(Trip!, confirmDeleteParticipant.Id));
+            deleteErrorMessage = $"Участник {confirmDeleteParticipant.DisplayName} удалён";
+        }
+        catch (ArgumentException exception)
+        {
+            deleteErrorMessage = exception.Message;
+        }
+
         confirmDeleteParticipant = null;
         deleteErrorToastVisible = true;
         StateHasChanged();
@@ -114,6 +142,44 @@
             deleteErrorToastVisible = false;
             InvokeAsync(StateHasChanged);
         });
+    }
+
+    private void ShowAddForm()
+    {
+        showAddForm = true;
+        addErrorMessage = "";
+    }
+
+    private void CancelAdd()
+    {
+        showAddForm = false;
+        newParticipantName = "";
+        addErrorMessage = "";
+    }
+
+    private void AddParticipant()
+    {
+        if (Trip is null) return;
+        if (string.IsNullOrWhiteSpace(newParticipantName))
+        {
+            addErrorMessage = "Укажите имя участника.";
+            return;
+        }
+
+        try
+        {
+            var participant = new Participant(
+                $"participant-{Guid.NewGuid():N}",
+                newParticipantName.Trim(),
+                ParticipantKind.Registered,
+                null);
+            TripWorkspace.UpdateTrip(TripService.AddParticipant(Trip, participant));
+            CancelAdd();
+        }
+        catch (ArgumentException exception)
+        {
+            addErrorMessage = exception.Message;
+        }
     }
 }
 
@@ -224,6 +290,35 @@
         text-align: center;
         min-height: 44px;
         box-sizing: border-box;
+        cursor: pointer;
+    }
+
+    .add-form {
+        display: grid;
+        gap: 8px;
+        margin-top: 12px;
+        padding: 16px;
+        background-color: #F7F4D5;
+        border-radius: 16px;
+        color: #0A3323;
+    }
+
+    .add-form input {
+        box-sizing: border-box;
+        min-height: 44px;
+        padding: 10px 12px;
+        border: 1px solid #E2DEB8;
+        border-radius: 12px;
+    }
+
+    .add-actions {
+        display: flex;
+        gap: 8px;
+    }
+
+    .form-error {
+        margin: 0;
+        color: #D3968C;
     }
 
     .confirm-overlay {

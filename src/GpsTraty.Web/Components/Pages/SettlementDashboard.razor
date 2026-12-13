@@ -17,18 +17,13 @@
 
         <div class="viewer-selector">
             <label for="settlement-viewer-select">От имени:</label>
-            <select id="settlement-viewer-select" @bind="ViewerParticipantId" @bind:event="onchange">
+            <select id="settlement-viewer-select" @bind="ViewerParticipantId" @bind:event="onchange" @bind:after="UpdateViewer">
                 @foreach (var p in Trip.Participants)
                 {
-                    <option value="@p.Id" selected="@(p.Id == ViewerParticipantId)">@p.DisplayName</option>
+                    <option value="@p.Id">@p.DisplayName</option>
                 }
             </select>
         </div>
-
-        @if (string.IsNullOrEmpty(ViewerParticipantId) || !Trip.Participants.Any(p => p.Id == ViewerParticipantId))
-        {
-            ViewerParticipantId = Trip.Participants.FirstOrDefault()?.Id ?? string.Empty;
-        }
 
         @if (summary is not null)
         {
@@ -37,12 +32,12 @@
                 <div class="currency-summary @GetBalanceClass(summary.Rub.ViewerNetBalance)">
                     <span class="currency-badge">₽</span>
                     <span class="balance-amount">@FormatAmount(Math.Abs(summary.Rub.ViewerNetBalance))</span>
-                    <span class="balance-label">@GetBalanceLabel(summary.Rub.ViewerNetBalance)</span>
+                    <span class="balance-label">@GetBalanceLabel(summary.Rub.ViewerNetBalance, "₽")</span>
                 </div>
                 <div class="currency-summary @GetBalanceClass(summary.Usd.ViewerNetBalance)">
                     <span class="currency-badge">$</span>
                     <span class="balance-amount">@FormatAmount(Math.Abs(summary.Usd.ViewerNetBalance))</span>
-                    <span class="balance-label">@GetBalanceLabel(summary.Usd.ViewerNetBalance)</span>
+                    <span class="balance-label">@GetBalanceLabel(summary.Usd.ViewerNetBalance, "$")</span>
                 </div>
             </div>
 
@@ -189,13 +184,21 @@
 
     protected override void OnInitialized()
     {
+        ViewerParticipantId = TripWorkspace.ViewerParticipantId;
         CalculateSettlements();
     }
 
     protected override async Task OnParametersSetAsync()
     {
+        ViewerParticipantId = TripWorkspace.ViewerParticipantId;
         CalculateSettlements();
         await Task.CompletedTask;
+    }
+
+    private void UpdateViewer()
+    {
+        TripWorkspace.SetViewerParticipantId(ViewerParticipantId);
+        CalculateSettlements();
     }
 
     private void CalculateSettlements()
@@ -281,10 +284,10 @@
         StateHasChanged();
     }
 
-    private string GetBalanceLabel(decimal balance)
+    private string GetBalanceLabel(decimal balance, string currencySymbol)
     {
-        if (balance > 0.001m) return $"Вам вернут {FormatAmount(balance)} ₽";
-        if (balance < -0.001m) return $"Вы должны {FormatAmount(Math.Abs(balance))} ₽";
+        if (balance > 0.001m) return $"Вам вернут {FormatAmount(balance)} {currencySymbol}";
+        if (balance < -0.001m) return $"Вы должны {FormatAmount(Math.Abs(balance))} {currencySymbol}";
         return "Баланс сведён";
     }
 
@@ -521,7 +524,7 @@
         cursor: pointer;
         color: #0A3323;
         font-size: 12px;
-        min-height: 32px;
+        min-height: 44px;
         min-width: 44px;
     }
 

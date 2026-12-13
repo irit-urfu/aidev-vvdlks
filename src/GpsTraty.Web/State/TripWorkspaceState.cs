@@ -43,5 +43,14 @@ public sealed class TripWorkspaceState
 
     public void CreateTrip(string title, string administratorName)
     {
+        var tripService = new TripService();
+        var tripId = $"trip-{Guid.NewGuid():N}";
+        var administratorId = $"participant-{Guid.NewGuid():N}";
+        var trip = tripService.CreateTrip(
+            tripId,
+            title,
+            administratorId,
+            administratorName);
+        UpdateTrip(trip);
     }
 }

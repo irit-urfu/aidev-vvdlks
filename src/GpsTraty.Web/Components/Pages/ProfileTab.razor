@@ -1,4 +1,5 @@
 @page "/profile"
+@using GpsTraty.Domain.Models
 
 <PageTitle>Профиль</PageTitle>
 
@@ -73,6 +74,10 @@
             <button class="btn-save" @onclick="SaveProfile" disabled="@IsSaveDisabled">
                 Сохранить
             </button>
+            @if (!string.IsNullOrEmpty(saveError))
+            {
+                <p class="form-error" role="alert">@saveError</p>
+            }
         </div>
     }
 </div>
@@ -82,15 +87,28 @@
     private string PhoneE164 = "";
     private string BankName = "";
     private bool showRequisites = false;
+    private string? saveError;
 
     [Inject] public TripWorkspaceState TripWorkspace { get; set; } = default!;
+    [Inject] public TripService TripService { get; set; } = default!;
     [Inject] public NavigationManager Navigation { get; set; } = default!;
 
     private Trip? Trip => TripWorkspace.Trip;
-    private Participant? CurrentParticipant => Trip?.Participants.FirstOrDefault(p => p.Id == TripWorkspace.Trip?.AdministratorParticipantId);
+    private Participant? CurrentParticipant => Trip?.Participants.FirstOrDefault(
+        participant => participant.Id == TripWorkspace.ViewerParticipantId);
 
     private bool IsSaveDisabled => settlementMode == SettlementMode.Sbp &&
-        (!ValidatePhone(PhoneE164) || string.IsNullOrWhiteSpace(BankName));
+        (!ValidatePhone(PhoneE164) || string.IsNullOrWhiteSpace(BankName) || !showRequisites);
+
+    protected override void OnInitialized()
+    {
+        if (CurrentParticipant?.Profile is not { } profile) return;
+
+        settlementMode = profile.SettlementMode;
+        PhoneE164 = profile.PhoneE164 ?? "";
+        BankName = profile.BankName ?? "";
+        showRequisites = profile.ConsentGiven;
+    }
 
     private bool ValidatePhone(string phone)
     {
@@ -115,7 +133,24 @@
 
     private void SaveProfile()
     {
-        Navigation.NavigateTo("/home");
+        if (Trip is null || CurrentParticipant is null) return;
+
+        try
+        {
+            var profile = new ParticipantProfile(
+                CurrentParticipant.Id,
+                settlementMode,
+                settlementMode == SettlementMode.Sbp ? PhoneE164 : null,
+                settlementMode == SettlementMode.Sbp ? BankName : null,
+                settlementMode == SettlementMode.Sbp && showRequisites);
+            TripWorkspace.UpdateTrip(TripService.SetProfile(Trip, profile));
+            saveError = null;
+            Navigation.NavigateTo("/home");
+        }
+        catch (ArgumentException exception)
+        {
+            saveError = exception.Message;
+        }
     }
 }
 
@@ -222,6 +257,7 @@
         gap: 8px;
         font-size: 14px;
         cursor: pointer;
+        min-height: 44px;
     }
 
     .btn-save {

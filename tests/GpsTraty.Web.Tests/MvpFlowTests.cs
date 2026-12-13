@@ -39,7 +39,7 @@ public sealed class MvpFlowTests : BunitContext
     public void GroupTab_ConfirmDeleteRemovesUnlinkedParticipant()
     {
         var cut = Render<GroupTab>();
-        cut.Find(".btn-delete").Click();
+        cut.FindAll(".btn-delete")[1].Click();
         cut.Find(".btn-confirm-delete").Click();
 
         Assert.DoesNotContain(_workspace.Trip.Participants, participant => participant.Id == "p2");
