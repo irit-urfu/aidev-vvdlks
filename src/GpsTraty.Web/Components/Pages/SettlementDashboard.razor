@@ -55,9 +55,9 @@
                             <li class="transfer-item @(expandedTransfers.Contains(transfer) ? "expanded" : "")">
                                 <div class="transfer-header" @onclick="() => ToggleTransfer(transfer)">
                                     <div class="transfer-parties">
-                                        <span class="debtor">@transfer.DebtorParticipantId (@transfer.DebtorName)</span>
+                                        <span class="debtor">@transfer.DebtorName</span>
                                         <span class="arrow">→</span>
-                                        <span class="creditor">@transfer.CreditorParticipantId (@transfer.CreditorName)</span>
+                                        <span class="creditor">@transfer.CreditorName</span>
                                     </div>
                                     <div class="transfer-amount">
                                         <span class="amount">@FormatAmount(transfer.Amount) ₽</span>
@@ -112,9 +112,9 @@
                             <li class="transfer-item @(expandedTransfers.Contains(transfer) ? "expanded" : "")">
                                 <div class="transfer-header" @onclick="() => ToggleTransfer(transfer)">
                                     <div class="transfer-parties">
-                                        <span class="debtor">@transfer.DebtorParticipantId (@transfer.DebtorName)</span>
+                                        <span class="debtor">@transfer.DebtorName</span>
                                         <span class="arrow">→</span>
-                                        <span class="creditor">@transfer.CreditorParticipantId (@transfer.CreditorName)</span>
+                                        <span class="creditor">@transfer.CreditorName</span>
                                     </div>
                                     <div class="transfer-amount">
                                         <span class="amount">@FormatAmount(transfer.Amount) $</span>
