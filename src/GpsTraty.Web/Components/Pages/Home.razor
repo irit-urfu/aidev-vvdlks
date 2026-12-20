@@ -28,6 +28,10 @@
 
         <div class="expense-feed">
             <a href="/expenses/new" class="btn-add">+ Добавить расход</a>
+            <div class="expense-search">
+                <label for="expense-search">Поиск по названию</label>
+                <input id="expense-search" type="search" @bind="SearchQuery" @bind:event="oninput" />
+            </div>
             @if (!Trip.Expenses.Any())
             {
                 <div class="empty-state">
@@ -36,7 +40,22 @@
             }
             else
             {
-                var grouped = Trip.Expenses.GroupBy(e => e.Currency).Select(g => new { Currency = g.Key, Expenses = g.ToList() }).ToList();
+                var query = SearchQuery.Trim();
+                var grouped = Trip.Expenses.GroupBy(expense => expense.Currency)
+                    .Select(group => new
+                    {
+                        Currency = group.Key,
+                        TripTotal = group.Sum(expense => expense.Amount),
+                        Matches = group.Where(expense => expense.Title.Contains(query, StringComparison.OrdinalIgnoreCase)).ToList()
+                    })
+                    .Where(group => group.Matches.Count > 0)
+                    .ToList();
+                @if (grouped.Count == 0)
+                {
+                    <div class="empty-state" role="status">
+                        <p>Расходы не найдены</p>
+                    </div>
+                }
                 <div class="currency-sections">
                     @foreach (var group in grouped)
                     {
@@ -44,10 +63,10 @@
                         <div class="currency-section">
                             <div class="currency-header">
                                 <span class="currency-badge">@symbol</span>
-                                <span class="currency-total">Итого: @FormatAmount(group.Expenses.Sum(e => e.Amount)) @symbol</span>
+                                <span class="currency-total">Итого: @FormatAmount(group.TripTotal) @symbol</span>
                             </div>
                             <ul class="expense-list">
-                                @foreach (var expense in group.Expenses)
+                                @foreach (var expense in group.Matches)
                                 {
                                     <li class="expense-card" data-expense-id="@expense.Id">
                                         <div class="expense-date">@expense.Date.ToString("dd.MM.yyyy")</div>
@@ -72,6 +91,8 @@
 
 @code {
     [Inject] public TripWorkspaceState TripWorkspace { get; set; } = default!;
+
+    private string SearchQuery { get; set; } = string.Empty;
 
     private Trip? Trip => TripWorkspace.CurrentTrip;
     private string ViewerParticipantId
@@ -158,6 +179,26 @@
         color: #0A3323;
         font-size: 14px;
         min-height: 44px;
+    }
+
+    .expense-search {
+        display: grid;
+        gap: 6px;
+        margin-bottom: 16px;
+        font-size: 14px;
+    }
+
+    .expense-search input {
+        box-sizing: border-box;
+        width: 100%;
+        min-width: 0;
+        min-height: 44px;
+        padding: 8px 12px;
+        border: 1px solid #174734;
+        border-radius: 12px;
+        background-color: #F7F4D5;
+        color: #0A3323;
+        font: inherit;
     }
 
     .empty-state {
