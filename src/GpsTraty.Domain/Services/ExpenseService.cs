@@ -201,6 +201,7 @@ public sealed class ExpenseService
             title.Trim(),
             amount,
             currency,
+            DateOnly.FromDateTime(DateTime.UtcNow),
             shares);
 
         return new Trip(

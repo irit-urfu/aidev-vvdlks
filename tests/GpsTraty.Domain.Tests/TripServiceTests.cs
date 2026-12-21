@@ -153,6 +153,7 @@ public class TripServiceTests
             "Такси",
             100m,
             Currency.RUB,
+            DateOnly.FromDateTime(DateTime.UtcNow),
             new[] { new ExpenseShare("p-2", 50m), new ExpenseShare("p-admin", 50m) });
         trip = new Trip(trip.Id, trip.Title, trip.AdministratorParticipantId, trip.Participants,
             new[] { expense });
