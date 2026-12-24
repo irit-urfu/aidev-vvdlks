@@ -4,3 +4,17 @@ __pycache__/
 .venv/
 .idea
 .git
+# environment / local secrets
+.env.*
+*.env
+.envrc
+appsettings.*.local.json
+
+# .NET build output and IDE environment
+[Bb]in/
+[Oo]bj/
+.vs/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
