@@ -109,7 +109,18 @@
 
 ---
 
-## 4. Примечания
+## 4. Проверки до реализации (Red)
+
+- **Независимость:** приёмочные тесты подготовлены отдельной сессией по требованиям, без чтения реализации `ExpenseService`/`ExpenseForm` (пункт 4, путь А).
+- **Файлы тестов:**
+  - [`tests/GpsTraty.Domain.Tests/ExpenseDateTests.cs`](tests/GpsTraty.Domain.Tests/ExpenseDateTests.cs) — 4 unit-теста (reflection против будущей перегрузки с `DateOnly`).
+  - [`tests/GpsTraty.Web.Tests/ExpenseFormDateTests.cs`](tests/GpsTraty.Web.Tests/ExpenseFormDateTests.cs) — 2 bUnit-теста (поле `#expense-date`).
+- **Манифест тестов:** [`lab/lab12/test-manifest.json`](lab/lab12/test-manifest.json) (519 файлов, `check_test_tree.py snapshot`).
+- **Red-прогон:** `dotnet test GpsTraty.sln --configuration Release` → код выхода 1; упало 6, прошло 70 (домен: 4 fail / 49 pass; web: 2 fail / 21 pass). Лог: [`lab/lab12/red-run.log`](lab/lab12/red-run.log). Причина падений — отсутствующее поведение (нет перегрузки с `DateOnly`, нет поля даты), не ошибка сборки.
+
+---
+
+## 5. Примечания
 
 - Коммит подключения методики 0.6.0: `a9834d3`.
 - Ветка: `lab12`.
