@@ -50,9 +50,9 @@ public class SettlementServiceTests
 
         var expenses = new List<Expense>
         {
-            new("e1", "p1", "Такси из аэропорта", 6000.00m, Currency.RUB, sharesE1),
-            new("e2", "p1", "Обед в кафе", 1000.00m, Currency.RUB, sharesE2),
-            new("e3", "p2", "Экскурсия", 120.00m, Currency.USD, sharesE3)
+            new("e1", "p1", "Такси из аэропорта", 6000.00m, Currency.RUB, DateOnly.FromDateTime(DateTime.UtcNow), sharesE1),
+            new("e2", "p1", "Обед в кафе", 1000.00m, Currency.RUB, DateOnly.FromDateTime(DateTime.UtcNow), sharesE2),
+            new("e3", "p2", "Экскурсия", 120.00m, Currency.USD, DateOnly.FromDateTime(DateTime.UtcNow), sharesE3)
         };
 
         // Act
@@ -187,9 +187,9 @@ public class SettlementServiceTests
 
         var expenses = new List<Expense>
         {
-            new("e1", "p1", "Такси из аэропорта", 6000.00m, Currency.RUB, sharesE1),
-            new("e2", "p1", "Обед в кафе", 1000.00m, Currency.RUB, sharesE2),
-            new("e3", "p2", "Экскурсия", 120.00m, Currency.USD, sharesE3)
+            new("e1", "p1", "Такси из аэропорта", 6000.00m, Currency.RUB, DateOnly.FromDateTime(DateTime.UtcNow), sharesE1),
+            new("e2", "p1", "Обед в кафе", 1000.00m, Currency.RUB, DateOnly.FromDateTime(DateTime.UtcNow), sharesE2),
+            new("e3", "p2", "Экскурсия", 120.00m, Currency.USD, DateOnly.FromDateTime(DateTime.UtcNow), sharesE3)
         };
 
         // Act — debtor viewer (p2)
@@ -246,8 +246,8 @@ public class SettlementServiceTests
 
         var expenses = new List<Expense>
         {
-            new("e1", "p1", "Расход 1", 1000.00m, Currency.RUB, sharesE1),
-            new("e2", "p2", "Расход 2", 1000.00m, Currency.RUB, sharesE2)
+            new("e1", "p1", "Расход 1", 1000.00m, Currency.RUB, DateOnly.FromDateTime(DateTime.UtcNow), sharesE1),
+            new("e2", "p2", "Расход 2", 1000.00m, Currency.RUB, DateOnly.FromDateTime(DateTime.UtcNow), sharesE2)
         };
 
         // Act
@@ -307,7 +307,7 @@ public class SettlementServiceTests
         var sharesB = new List<ExpenseShare> { new("p1", 500.00m) };
         var expensesB = new List<Expense>
         {
-            new("e1", "p1", "Расход на себя", 500.00m, Currency.RUB, sharesB)
+            new("e1", "p1", "Расход на себя", 500.00m, Currency.RUB, DateOnly.FromDateTime(DateTime.UtcNow), sharesB)
         };
 
         // Act
@@ -347,7 +347,7 @@ public class SettlementServiceTests
 
         var expenses = new List<Expense>
         {
-            new("e1", "p1", "Билеты", 1000.00m, Currency.RUB, shares)
+            new("e1", "p1", "Билеты", 1000.00m, Currency.RUB, DateOnly.FromDateTime(DateTime.UtcNow), shares)
         };
 
         // Act
@@ -426,7 +426,7 @@ public class SettlementServiceTests
         var shares = new List<ExpenseShare> { new("p4", 100.00m) };
         var expenses = new List<Expense>
         {
-            new("e1", "p4", "Расход", 100.00m, Currency.RUB, shares)
+            new("e1", "p4", "Расход", 100.00m, Currency.RUB, DateOnly.FromDateTime(DateTime.UtcNow), shares)
         };
 
         Assert.ThrowsAny<ArgumentException>(() =>
@@ -449,7 +449,7 @@ public class SettlementServiceTests
         };
         var expenses = new List<Expense>
         {
-            new("e1", "p1", "Расход", 5000.00m, Currency.RUB, shares)
+            new("e1", "p1", "Расход", 5000.00m, Currency.RUB, DateOnly.FromDateTime(DateTime.UtcNow), shares)
         };
 
         Assert.ThrowsAny<ArgumentException>(() =>
@@ -468,7 +468,7 @@ public class SettlementServiceTests
         var sharesZero = new List<ExpenseShare> { new("p1", 0.00m) };
         var expenseZero = new List<Expense>
         {
-            new("e1", "p1", "Расход", 0.00m, Currency.RUB, sharesZero)
+            new("e1", "p1", "Расход", 0.00m, Currency.RUB, DateOnly.FromDateTime(DateTime.UtcNow), sharesZero)
         };
         Assert.ThrowsAny<ArgumentException>(() =>
             _service.Calculate(participants, expenseZero, "p1"));
@@ -476,7 +476,7 @@ public class SettlementServiceTests
         // Amount < 0
         var expenseNegative = new List<Expense>
         {
-            new("e1", "p1", "Расход", -50.00m, Currency.RUB, sharesZero)
+            new("e1", "p1", "Расход", -50.00m, Currency.RUB, DateOnly.FromDateTime(DateTime.UtcNow), sharesZero)
         };
         Assert.ThrowsAny<ArgumentException>(() =>
             _service.Calculate(participants, expenseNegative, "p1"));
@@ -485,7 +485,7 @@ public class SettlementServiceTests
         var sharesThreeDec = new List<ExpenseShare> { new("p1", 100.123m) };
         var expenseThreeDec = new List<Expense>
         {
-            new("e1", "p1", "Расход", 100.123m, Currency.RUB, sharesThreeDec)
+            new("e1", "p1", "Расход", 100.123m, Currency.RUB, DateOnly.FromDateTime(DateTime.UtcNow), sharesThreeDec)
         };
         Assert.ThrowsAny<ArgumentException>(() =>
             _service.Calculate(participants, expenseThreeDec, "p1"));
@@ -504,7 +504,7 @@ public class SettlementServiceTests
         var shares = new List<ExpenseShare> { new("p2", 100.00m) };
         var expenses = new List<Expense>
         {
-            new("e1", "p1", "Расход", 100.00m, Currency.RUB, shares)
+            new("e1", "p1", "Расход", 100.00m, Currency.RUB, DateOnly.FromDateTime(DateTime.UtcNow), shares)
         };
 
         // Неверный формат телефона (не +7...)
@@ -572,6 +572,7 @@ public class SettlementServiceTests
                 $"Расход RUB {i}",
                 100.00m,
                 Currency.RUB,
+                DateOnly.FromDateTime(DateTime.UtcNow),
                 rubShares));
         }
         for (int i = 1; i <= 100; i++)
@@ -584,6 +585,7 @@ public class SettlementServiceTests
                 $"Расход USD {i}",
                 50.00m,
                 Currency.USD,
+                DateOnly.FromDateTime(DateTime.UtcNow),
                 usdShares));
         }
 
@@ -635,8 +637,8 @@ public class SettlementServiceTests
 
         var expenses = new List<Expense>
         {
-            new("e1", "p1", "Расход 1", 7.00m, Currency.RUB, sharesE1),
-            new("e2", "p2", "Расход 2", 6.00m, Currency.RUB, sharesE2)
+            new("e1", "p1", "Расход 1", 7.00m, Currency.RUB, DateOnly.FromDateTime(DateTime.UtcNow), sharesE1),
+            new("e2", "p2", "Расход 2", 6.00m, Currency.RUB, DateOnly.FromDateTime(DateTime.UtcNow), sharesE2)
         };
 
         // Act

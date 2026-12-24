@@ -1,0 +1,18 @@
+{
+  "files": {
+    "GpsTraty.Domain.Tests/ExpenseDateTests.cs": "c6e53c9b7422c90852d34dd6820c4ab297adea40368a7905751a8c192e1a8422",
+    "GpsTraty.Domain.Tests/ExpenseServiceTests.cs": "94247cdb025055eb1af65e71ae8d7227bb7503f27fbc8f379470bad68c111686",
+    "GpsTraty.Domain.Tests/GpsTraty.Domain.Tests.csproj": "4116712f584572b6b55afc62a724dff21c8b5ea299e7a001bd982eedcbebb41a",
+    "GpsTraty.Domain.Tests/SettlementServiceTests.cs": "89d908433155d6caaaa1ee0951a8dfcc761218141e25f68db8c6d382c3debb87",
+    "GpsTraty.Domain.Tests/TripServiceTests.cs": "f818efec698dfa61577ac490f2789578975c56b30ec4782f3c5bc717cb572d6e",
+    "GpsTraty.Web.Tests/DynamicTripExpenseTests.cs": "ef15e15309b9dd605e73390d21e3640933aad3f93447b53cb8067165dbaee55a",
+    "GpsTraty.Web.Tests/ExpenseFormDateTests.cs": "aedc4031976db04dc6dbe9d70382cbeea1c88a563e933c81b6476b0758077dcd",
+    "GpsTraty.Web.Tests/ExpenseFormTests.cs": "aa8d48d43054d7cdb3739b7963f68765fbedde74dcb9d637c543c6052d43aa2c",
+    "GpsTraty.Web.Tests/GpsTraty.Web.Tests.csproj": "7aa44fdaf1306b87f2a9e7ebf99b7bf64734eb543a618a401235977f487f55a5",
+    "GpsTraty.Web.Tests/HomeExpenseNavigationTests.cs": "8e8663d48908f4cee66fd167681ba83e798f0c8d9b9bfd9671d1de9517a68a24",
+    "GpsTraty.Web.Tests/MvpFlowTests.cs": "bf4f974d3d7d4c3b74b1a14ac426d3cba8395eb8ea15b79ddf37e6c7ccd6e884",
+    "GpsTraty.Web.Tests/TripCreationTests.cs": "2dbc4114822171bf1c562182bbe669a62b268d6d466870452b66996fc2ae4f2e",
+    "GpsTraty.Web.Tests/TripNavigationTests.cs": "92d07bf76a12270d38903224b2a3dd107c70684837eef2cab9dd085225bc20e3"
+  },
+  "version": 1
+}

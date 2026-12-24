@@ -15,7 +15,7 @@
 
 .eyebrow {
     margin: 0;
-    color: #52616b;
+    color: rgba(247, 244, 213, 0.65);
     font-size: 0.875rem;
 }
 
@@ -31,9 +31,10 @@
 
 .form-section {
     padding: 1rem;
-    border: 1px solid #d6dde1;
+    border: 1px solid #E2DEB8;
     border-radius: 0.75rem;
-    background: #fff;
+    background: #F7F4D5;
+    color: #0A3323;
 }
 
 .form-section h2,
@@ -49,10 +50,10 @@ select {
     min-height: 2.75rem;
     width: 100%;
     padding: 0.6rem 0.7rem;
-    border: 1px solid #87949b;
+    border: 1px solid #E2DEB8;
     border-radius: 0.45rem;
-    background: #fff;
-    color: #172126;
+    background: #EFEBC7;
+    color: #0A3323;
     font: inherit;
 }
 
@@ -163,14 +164,14 @@ label {
 }
 
 .button-primary {
-    background: #145a52;
-    color: white;
+    background: #0A3323;
+    color: #F7F4D5;
 }
 
 .button-secondary {
-    border-color: #145a52;
-    background: #fff;
-    color: #145a52;
+    border-color: #0A3323;
+    background: #EFEBC7;
+    color: #0A3323;
 }
 
 .notice {
@@ -206,7 +207,7 @@ label {
     justify-content: space-between;
     gap: 1rem;
     padding: 0.75rem 0;
-    border-bottom: 1px solid #d6dde1;
+    border-bottom: 1px solid #E2DEB8;
 }
 
 .visually-hidden {

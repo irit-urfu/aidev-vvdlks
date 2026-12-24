@@ -1,0 +1,290 @@
+@page "/trips"
+@inject TripWorkspaceState Workspace
+@inject NavigationManager Navigation
+
+<PageTitle>Поездки</PageTitle>
+
+<div class="trips-page">
+    <h1>Поездки</h1>
+
+    @if (Workspace.Trips.Count == 0)
+    {
+        <div class="empty-state">
+            <p>У вас пока нет поездок</p>
+            <button class="btn-create" @onclick="ShowCreateForm">Создать поездку</button>
+        </div>
+    }
+    else
+    {
+        <ul class="trip-list">
+            @foreach (var trip in Workspace.Trips)
+            {
+                <li class="trip-item @(trip.Id == Workspace.CurrentTripId ? "active" : "")"
+                    @onclick="() => SelectTrip(trip.Id)">
+                    <div class="trip-info">
+                        <span class="trip-name">@trip.Title</span>
+                        <span class="trip-meta">@trip.Participants.Count участников</span>
+                    </div>
+                </li>
+            }
+        </ul>
+
+        <button class="btn-create" @onclick="ShowCreateForm">+ Создать поездку</button>
+    }
+
+    @if (showCreateForm)
+    {
+        <div class="modal-overlay" @onclick="HideCreateForm">
+            <div class="modal-content" @onclick:stopPropagation>
+                <h2>Новая поездка</h2>
+                <div class="form-group">
+                    <label for="trip-title" class="form-label">Название поездки:</label>
+                    <input id="trip-title" type="text" class="form-input" @bind="newTripTitle" @bind:event="oninput"
+                           placeholder="Например: Сочи 2026" maxlength="100" />
+                    @if (!ValidateTripTitle(newTripTitle))
+                    {
+                        <span class="form-error">Введите название поездки (от 1 до 100 символов)</span>
+                    }
+                </div>
+                <div class="form-group">
+                    <label for="admin-name" class="form-label">Ваше имя:</label>
+                    <input id="admin-name" type="text" class="form-input" @bind="newAdminName" @bind:event="oninput"
+                           placeholder="Например: Анна" maxlength="50" />
+                </div>
+                <div class="form-actions">
+                    <button class="btn-cancel" @onclick="HideCreateForm">Отмена</button>
+                    <button class="btn-confirm" @onclick="CreateTrip" disabled="@IsCreateDisabled">
+                        Начать поездку
+                    </button>
+                </div>
+            </div>
+        </div>
+    }
+</div>
+
+@code {
+    private bool showCreateForm = false;
+    private string newTripTitle = "";
+    private string newAdminName = "";
+
+    private bool IsCreateDisabled => !ValidateTripTitle(newTripTitle) || string.IsNullOrWhiteSpace(newAdminName);
+
+    private bool ValidateTripTitle(string title)
+    {
+        return !string.IsNullOrWhiteSpace(title) && title.Trim().Length >= 1 && title.Trim().Length <= 100;
+    }
+
+    private void ShowCreateForm()
+    {
+        newTripTitle = "";
+        newAdminName = "";
+        showCreateForm = true;
+        StateHasChanged();
+    }
+
+    private void HideCreateForm()
+    {
+        showCreateForm = false;
+        StateHasChanged();
+    }
+
+    private void CreateTrip()
+    {
+        if (!ValidateTripTitle(newTripTitle) || string.IsNullOrWhiteSpace(newAdminName)) return;
+        
+        Workspace.CreateTrip(newTripTitle.Trim(), newAdminName.Trim());
+        showCreateForm = false;
+        Navigation.NavigateTo("/home");
+    }
+
+    private void SelectTrip(string tripId)
+    {
+        Workspace.SelectTrip(tripId);
+        Navigation.NavigateTo("/home");
+    }
+}
+
+<style>
+    .trips-page {
+        max-width: 390px;
+        margin: 0 auto;
+        padding: 16px;
+        font-family: 'Inter', 'SF Pro Text', 'Roboto', sans-serif;
+        color: #F7F4D5;
+        background-color: #0A3323;
+        min-height: 100vh;
+    }
+
+    .trips-page h1 {
+        font-size: 20px;
+        font-weight: 700;
+        margin: 0 0 16px 0;
+    }
+
+    .empty-state {
+        text-align: center;
+        padding: 40px 20px;
+    }
+
+    .empty-state p {
+        font-size: 16px;
+        color: #F7F4D5;
+        margin-bottom: 16px;
+    }
+
+    .btn-create {
+        display: block;
+        width: 100%;
+        padding: 14px 24px;
+        background-color: #F7F4D5;
+        color: #0A3323;
+        border: none;
+        border-radius: 12px;
+        font-size: 14px;
+        font-weight: 500;
+        cursor: pointer;
+        min-height: 44px;
+        margin-top: 16px;
+    }
+
+    .trip-list {
+        list-style: none;
+        padding: 0;
+        margin: 0 0 16px 0;
+    }
+
+    .trip-item {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 16px;
+        margin-bottom: 8px;
+        background-color: #D1D5DB;
+        color: #0A3323;
+        border-radius: 12px;
+        cursor: pointer;
+        min-height: 44px;
+        transition: background-color 0.2s;
+    }
+
+    .trip-item:hover {
+        background-color: #E5E7EB;
+    }
+
+    .trip-item.active {
+        background-color: #105666;
+        color: #F7F4D5;
+    }
+
+    .trip-info {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+    }
+
+    .trip-name {
+        font-size: 16px;
+        font-weight: 600;
+    }
+
+    .trip-meta {
+        font-size: 12px;
+        opacity: 65%;
+    }
+
+    .modal-overlay {
+        position: fixed;
+        inset: 0;
+        background-color: rgba(0, 0, 0, 0.5);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        z-index: 100;
+    }
+
+    .modal-content {
+        background-color: #F7F4D5;
+        border-radius: 16px;
+        padding: 24px;
+        width: 90%;
+        max-width: 350px;
+        color: #0A3323;
+    }
+
+    .modal-content h2 {
+        margin: 0 0 16px 0;
+        font-size: 20px;
+        font-weight: 700;
+    }
+
+    .form-group {
+        margin-bottom: 16px;
+    }
+
+    .form-label {
+        display: block;
+        font-size: 14px;
+        font-weight: 500;
+        margin-bottom: 8px;
+    }
+
+    .form-input {
+        width: 100%;
+        padding: 12px;
+        border: 1px solid #E2DEB8;
+        border-radius: 12px;
+        font-size: 14px;
+        background-color: #EFEBC7;
+        color: #0A3323;
+        min-height: 44px;
+        box-sizing: border-box;
+    }
+
+    .form-input:focus {
+        outline: none;
+        border-color: #0A3323;
+    }
+
+    .form-error {
+        display: block;
+        font-size: 12px;
+        color: #D3968C;
+        margin-top: 4px;
+    }
+
+    .form-actions {
+        display: flex;
+        gap: 8px;
+    }
+
+    .btn-cancel {
+        flex: 1;
+        padding: 12px;
+        background-color: #EFEBC7;
+        border: none;
+        border-radius: 12px;
+        font-size: 14px;
+        font-weight: 500;
+        cursor: pointer;
+        min-height: 44px;
+        color: #0A3323;
+    }
+
+    .btn-confirm {
+        flex: 1;
+        padding: 12px;
+        background-color: #0A3323;
+        border: none;
+        border-radius: 12px;
+        font-size: 14px;
+        font-weight: 500;
+        cursor: pointer;
+        min-height: 44px;
+        color: #F7F4D5;
+    }
+
+    .btn-confirm:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+    }
+</style>
