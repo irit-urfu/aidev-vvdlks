@@ -47,6 +47,13 @@
                 </div>
             </div>
 
+            <label for="expense-date">Дата</label>
+            <input id="expense-date" type="date" @bind="_date" @bind:event="oninput" />
+            @if (IsDateInFuture)
+            {
+                <p class="form-error" role="alert">Дата расхода не может быть в будущем</p>
+            }
+
             <label for="expense-payer">Кто оплатил</label>
             <select id="expense-payer" @bind="_payerParticipantId">
                 @foreach (var participant in Trip.Participants.Where(item => item.Kind == ParticipantKind.Registered))
@@ -162,6 +169,7 @@
     private string _title = string.Empty;
     private decimal? _amount;
     private Currency _currency = Currency.RUB;
+    private DateOnly _date;
     private string _payerParticipantId = string.Empty;
     private string _inlineName = string.Empty;
     private Participant? _inlineParticipant;
@@ -182,22 +190,27 @@
 
     private string CurrencySymbol => _currency == Currency.RUB ? "₽" : "$";
 
+    private bool IsDateInFuture =>
+        _date > DateOnly.FromDateTime(DateTime.Today);
+
     private bool IsSaveDisabled =>
-        _splitMode == SplitMode.Manual &&
-        (_amount is null or <= 0m ||
-         decimal.Round(_amount.Value, 2) != _amount.Value ||
-         _selectedParticipantIds.Count == 0 ||
-         RemainingAmount != 0m ||
-         Participants
-             .Where(participant => _selectedParticipantIds.Contains(participant.Id))
-             .Any(participant =>
-             {
-                 var amount = _manualAmounts[participant.Id];
-                 return amount < 0m || decimal.Round(amount, 2) != amount;
-             }));
+        IsDateInFuture ||
+        (_splitMode == SplitMode.Manual &&
+         (_amount is null or <= 0m ||
+          decimal.Round(_amount.Value, 2) != _amount.Value ||
+          _selectedParticipantIds.Count == 0 ||
+          RemainingAmount != 0m ||
+          Participants
+              .Where(participant => _selectedParticipantIds.Contains(participant.Id))
+              .Any(participant =>
+              {
+                  var amount = _manualAmounts[participant.Id];
+                  return amount < 0m || decimal.Round(amount, 2) != amount;
+              })));
 
     protected override void OnInitialized()
     {
+        _date = DateOnly.FromDateTime(DateTime.Today);
         if (CurrentTrip is null) return;
         _payerParticipantId = Trip.AdministratorParticipantId;
         foreach (var participant in Trip.Participants)
@@ -248,6 +261,7 @@
     private void SaveExpense()
     {
         if (CurrentTrip is null) return;
+
         var selectedIds = Participants
             .Where(participant => _selectedParticipantIds.Contains(participant.Id))
             .Select(participant => participant.Id)
@@ -264,6 +278,7 @@
                     _title,
                     _amount ?? 0m,
                     _currency,
+                    _date,
                     selectedIds,
                     _inlineParticipant)
                 : ExpenseService.SaveManualSplit(
@@ -273,6 +288,7 @@
                     _title,
                     _amount ?? 0m,
                     _currency,
+                    _date,
                     selectedIds.Select(id => new ExpenseShare(id, _manualAmounts[id])).ToArray(),
                     _inlineParticipant);
 
@@ -319,6 +335,7 @@
         _inlineParticipant = null;
         _payerParticipantId = Trip.AdministratorParticipantId;
         _currency = Currency.RUB;
+        _date = DateOnly.FromDateTime(DateTime.Today);
         _splitMode = SplitMode.Equal;
         _selectedParticipantIds.Clear();
         _manualAmounts.Clear();

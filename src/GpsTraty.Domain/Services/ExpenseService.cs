@@ -15,11 +15,32 @@ public sealed class ExpenseService
         Currency currency,
         IReadOnlyList<string> participantIds,
         Participant? inlineParticipant = null)
+        => SaveEqualSplit(
+            trip,
+            expenseId,
+            payerParticipantId,
+            title,
+            amount,
+            currency,
+            DateOnly.FromDateTime(DateTime.Today),
+            participantIds,
+            inlineParticipant);
+
+    public Trip SaveEqualSplit(
+        Trip trip,
+        string expenseId,
+        string payerParticipantId,
+        string title,
+        decimal amount,
+        Currency currency,
+        DateOnly date,
+        IReadOnlyList<string> participantIds,
+        Participant? inlineParticipant = null)
     {
         ArgumentNullException.ThrowIfNull(trip);
         ArgumentNullException.ThrowIfNull(participantIds);
 
-        ValidateExpenseDetails(trip, expenseId, payerParticipantId, title, amount, currency);
+        ValidateExpenseDetails(trip, expenseId, payerParticipantId, title, amount, currency, date);
         _tripService.ValidateRegisteredPayer(trip, payerParticipantId);
 
         var ids = participantIds.ToArray();
@@ -62,7 +83,7 @@ public sealed class ExpenseService
                 shareAmount + (index == remainderRecipientIndex ? remainingMinorUnits * 0.01m : 0m)))
             .ToArray();
 
-        return AddExpense(trip, expenseId, payerParticipantId, title, amount, currency, shares, inlineParticipant);
+        return AddExpense(trip, expenseId, payerParticipantId, title, amount, currency, date, shares, inlineParticipant);
     }
 
     public Trip SaveManualSplit(
@@ -74,11 +95,32 @@ public sealed class ExpenseService
         Currency currency,
         IReadOnlyList<ExpenseShare> shares,
         Participant? inlineParticipant = null)
+        => SaveManualSplit(
+            trip,
+            expenseId,
+            payerParticipantId,
+            title,
+            amount,
+            currency,
+            DateOnly.FromDateTime(DateTime.Today),
+            shares,
+            inlineParticipant);
+
+    public Trip SaveManualSplit(
+        Trip trip,
+        string expenseId,
+        string payerParticipantId,
+        string title,
+        decimal amount,
+        Currency currency,
+        DateOnly date,
+        IReadOnlyList<ExpenseShare> shares,
+        Participant? inlineParticipant = null)
     {
         ArgumentNullException.ThrowIfNull(trip);
         ArgumentNullException.ThrowIfNull(shares);
 
-        ValidateExpenseDetails(trip, expenseId, payerParticipantId, title, amount, currency);
+        ValidateExpenseDetails(trip, expenseId, payerParticipantId, title, amount, currency, date);
         _tripService.ValidateRegisteredPayer(trip, payerParticipantId);
 
         if (shares.Count == 0)
@@ -111,7 +153,7 @@ public sealed class ExpenseService
         if (shares.Sum(share => share.ShareAmount) != amount)
             throw new ArgumentException("Сумма долей должна совпадать с суммой расхода.", nameof(shares));
 
-        return AddExpense(trip, expenseId, payerParticipantId, title, amount, currency, shares, inlineParticipant);
+        return AddExpense(trip, expenseId, payerParticipantId, title, amount, currency, date, shares, inlineParticipant);
     }
 
     private static void ValidateExpenseDetails(
@@ -120,7 +162,8 @@ public sealed class ExpenseService
         string payerParticipantId,
         string title,
         decimal amount,
-        Currency currency)
+        Currency currency,
+        DateOnly date)
     {
         ArgumentNullException.ThrowIfNull(expenseId);
         ArgumentNullException.ThrowIfNull(payerParticipantId);
@@ -142,6 +185,8 @@ public sealed class ExpenseService
                 nameof(amount));
         if (!Enum.IsDefined(currency))
             throw new ArgumentOutOfRangeException(nameof(currency), currency, "Неизвестная валюта.");
+        if (date > DateOnly.FromDateTime(DateTime.Today))
+            throw new ArgumentException("Дата расхода не может быть в будущем");
     }
 
     private static void ValidateInlineParticipant(Trip trip, Participant? inlineParticipant)
@@ -183,6 +228,7 @@ public sealed class ExpenseService
         string title,
         decimal amount,
         Currency currency,
+        DateOnly date,
         IReadOnlyList<ExpenseShare> shares,
         Participant? inlineParticipant)
     {
@@ -201,7 +247,7 @@ public sealed class ExpenseService
             title.Trim(),
             amount,
             currency,
-            DateOnly.FromDateTime(DateTime.UtcNow),
+            date,
             shares);
 
         return new Trip(

@@ -120,7 +120,19 @@
 
 ---
 
-## 5. Примечания
+## 5. Реализация и доказательство (Green)
+
+- **Домен:** [`ExpenseService`](src/GpsTraty.Domain/Services/ExpenseService.cs) получил перегрузки `SaveEqualSplit`/`SaveManualSplit` с параметром `DateOnly date`; будущая дата отклоняется (`ArgumentException` «Дата расхода не может быть в будущем»); дата сохраняется в `Expense.Date`. Старые перегрузки без даты делегируют с текущей датой (обратная совместимость — существующие тесты не менялись).
+- **UI:** на форме Э-03 добавлено поле `#expense-date` (тип `date`, по умолчанию — сегодня); будущая дата блокирует «Сохранить расход» и показывает ошибку.
+- **Green-прогон:** `dotnet test GpsTraty.sln --configuration Release` → код выхода 0; пройдено 76 (домен 53, web 23), падений 0. Лог: [`lab/lab12/green-run.log`](lab/lab12/green-run.log).
+- **Тесты не менялись под код:** `git diff 17b5540 -- tests/*.cs` пуст; `check_test_tree.py check` — «дерево не изменилось».
+- **НФТ-01:** поле наследует `min-height: 2.75rem` (44 px) и `width: 100%` из [`ExpenseForm.razor.css`](src/GpsTraty.Web/Components/Pages/ExpenseForm.razor.css:46); горизонтального скролла не добавляет.
+- **НФТ-04:** форма карточки реестра не менялась, поведение не ухудшено.
+- **Release-сборка:** с включёнными Nullable и TreatWarningsAsErrors (сборка в составе `dotnet test` прошла без предупреждений).
+
+---
+
+## 6. Примечания
 
 - Коммит подключения методики 0.6.0: `a9834d3`.
 - Ветка: `lab12`.
