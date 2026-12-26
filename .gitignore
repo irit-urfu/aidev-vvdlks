@@ -17,3 +17,7 @@ __pycache__/
 bin/
 obj/
 TestResults/
+.vs/
+*.user
+*.suo
+.codeassistant/mcp.json
